@@ -8,6 +8,8 @@ import {
   filtersToSearchParams,
   type Filters,
 } from "./lib/filter";
+import { normalizeSearch } from "./lib/filter";
+import { bestPriceTotal, hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) =>
@@ -44,7 +46,7 @@ export function parseStoredStringArray(raw: string | null): string[] {
   }
 }
 
-function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
+function useLocalStorageSet(key: string): [Set<string>, (id: string) => void, () => void] {
   const [set, setSet] = useState<Set<string>>(
     () => new Set(parseStoredStringArray(localStorage.getItem(key))),
   );
@@ -56,7 +58,8 @@ function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
       localStorage.setItem(key, JSON.stringify([...next]));
       return next;
     });
-  return [set, toggle];
+  const clear = () => { setSet(new Set()); localStorage.setItem(key, "[]"); };
+  return [set, toggle, clear];
 }
 
 /** Package-art placeholder drawn with CSS when no licensed image is available. */
@@ -115,11 +118,13 @@ export default function App() {
     filtersFromSearchParams(new URLSearchParams(window.location.search)),
   );
   const [selected, setSelected] = useState<Game | null>(null);
-  const [favorites, toggleFavorite] = useLocalStorageSet("kaitori-favorites");
+  const [favorites, toggleFavorite, clearFavorites] = useLocalStorageSet("kaitori-favorites");
+  const [sellList, toggleSell, clearSellList] = useLocalStorageSet("kaitori-sell-list");
   const [recent, setRecent] = useState<string[]>(() =>
     parseStoredStringArray(localStorage.getItem("kaitori-recent")),
   );
-  const [visibleCount, setVisibleCount] = useState(100);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 50;
   const [queryInput, setQueryInput] = useState(filters.query);
 
   useEffect(() => {
@@ -138,7 +143,7 @@ export default function App() {
   }, [queryInput]);
 
   useEffect(() => {
-    setVisibleCount(100);
+    setPage(1);
   }, [filters]);
 
   useEffect(() => {
@@ -156,7 +161,21 @@ export default function App() {
 
   const games = dataset?.games ?? [];
   const filtered = useMemo(() => applyFilters(games, filters, favorites), [games, filters, favorites]);
-  const platforms = useMemo(() => [...new Set(games.map((g) => g.platform))], [games]);
+  const platforms = useMemo(() => sortPlatforms([...new Set(games.map((g) => g.platform))]), [games]);
+  const hud = useMemo(() => hudInsights(games), [games]);
+  const sellGames = useMemo(() => games.filter((g) => sellList.has(g.id)), [games, sellList]);
+  const sellTotals = useMemo(
+    () => sellSiteTotals(sellGames, dataset?.sites.filter((s) => s.kind === "scraped").map((s) => s.id) ?? []),
+    [sellGames, dataset],
+  );
+  const suggestions = useMemo(() => {
+    const q = normalizeSearch(queryInput.trim());
+    if (q.length < 1) return [];
+    return games
+      .filter((g) => normalizeSearch(g.title).includes(q))
+      .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0))
+      .slice(0, 8);
+  }, [games, queryInput]);
   const makers = useMemo(
     () => [...new Set(games.map((g) => g.maker).filter((m): m is string => Boolean(m)))].sort(),
     [games],
@@ -175,7 +194,7 @@ export default function App() {
       games
         // Featured is software only: consoles, controllers, bundles and
         // other hardware never take a slot, even if a listing slipped in.
-        .filter((g) => bestPrice(g) !== null && !/本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d/.test(g.title))
+        .filter((g) => bestPrice(g) !== null && isSoftware(g))
         .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0))
         .slice(0, 4),
     [games],
@@ -194,13 +213,11 @@ export default function App() {
   if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
   if (!dataset) return <main className="wrap"><p>読み込み中…</p></main>;
 
-  const pricedCount = games.filter((g) => g.quotes.length > 0).length;
 
   return (
     <main className="wrap">
       <header className="site-header">
         <div>
-          <p className="eyebrow">RETRO → NOW / BUYBACK PRICE INDEX</p>
           <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
           <div className="platform-stripe" aria-hidden="true">
             {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
@@ -210,21 +227,33 @@ export default function App() {
         </div>
       </header>
 
-      <section className="stats" aria-label="統計">
-        <div className="stat"><span className="stat-label">TITLE</span><strong>{games.length.toLocaleString("ja-JP")}</strong><span className="stat-sub">収録タイトル</span></div>
-        <div className="stat stat-hp">
-          <span className="stat-label">PRICED</span><strong>{pricedCount.toLocaleString("ja-JP")}<small>/{games.length.toLocaleString("ja-JP")}</small></strong>
-          <span className="hp-track" aria-hidden="true">
-            <span className="hp-fill" style={{ width: `${games.length ? (pricedCount / games.length) * 100 : 0}%` }} />
-          </span>
-          <span className="stat-sub">価格取得済み</span>
+      <section className="stats" aria-label="今の買取情報">
+        <button type="button" className="stat stat-button" disabled={!hud.top}
+          onClick={() => hud.top && openDetail(hud.top)}>
+          <span className="stat-label">最高買取</span>
+          <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
+          <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
+        </button>
+        <button type="button" className="stat stat-button" disabled={!hud.biggestGap}
+          onClick={() => hud.biggestGap && openDetail(hud.biggestGap.game)}>
+          <span className="stat-label">売り先で得する差</span>
+          <strong>{hud.biggestGap ? `+${yen(hud.biggestGap.gap)}` : "—"}</strong>
+          <span className="stat-sub stat-title">{hud.biggestGap ? hud.biggestGap.game.title : "比較データなし"}</span>
+        </button>
+        <div className="stat">
+          <span className="stat-label">比較できる</span>
+          <strong>{hud.comparableCount.toLocaleString("ja-JP")}<small>件</small></strong>
+          <span className="stat-sub">最終更新 {dateLabel(dataset.generated_at)}</span>
         </div>
-        <div className="stat"><span className="stat-label">DATA</span><strong>{games.reduce((n, g) => n + g.quotes.length, 0).toLocaleString("ja-JP")}</strong><span className="stat-sub">価格データ件数</span></div>
-        <div className="stat"><span className="stat-label">HARD</span><strong>{platforms.length}</strong><span className="stat-sub">機種</span></div>
+        <a className="stat stat-button" href="#sell-list">
+          <span className="stat-label">売りたいリスト</span>
+          <strong>{yen(bestPriceTotal(sellGames))}</strong>
+          <span className="stat-sub">{sellGames.length > 0 ? `${sellGames.length}本・最高価格の合計` : "未登録（行から追加）"}</span>
+        </a>
       </section>
 
 
-      <section className="platforms" aria-label="取り扱い機種">
+      <section className="platforms" id="platforms" aria-label="取り扱い機種">
         <h2 className="band-heading">取り扱い機種</h2>
         <div className="platform-grid">
           <button type="button" className="platform-tile" aria-pressed={filters.platform === ""}
@@ -250,7 +279,36 @@ export default function App() {
         </div>
       </section>
 
-      <section className="featured" aria-label="特選タイトル">
+      <section className="sell-panel" id="sell-list" aria-label="売りたいリスト">
+        <h2 className="band-heading">売りたいリスト<span>合計比較</span></h2>
+        {sellGames.length === 0 ? (
+          <p className="sell-empty">リスト行の「売りたい」ボタンで追加すると、サイト別の合計買取額を比べられます。</p>
+        ) : (
+          <>
+            <ul className="sell-totals">
+              {sellTotals.map((row, index) => (
+                <li key={row.siteId} className={index === 0 ? "best" : ""}>
+                  <span className="site-name">{SITE_NAMES[row.siteId] ?? row.siteId}</span>
+                  <strong>{yen(row.total)}</strong>
+                  {index === 0 && <span className="best-badge">一番得</span>}
+                  <span className="diff">{row.pricedCount}本分{row.missingCount > 0 ? `・価格なし${row.missingCount}本` : ""}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="recent">
+              {sellGames.map((game) => (
+                <button key={game.id} type="button" className="chip small" onClick={() => toggleSell(game.id)}
+                  aria-label={`${game.title}を売りたいリストから外す`}>
+                  {game.title} ×
+                </button>
+              ))}
+              <button type="button" className="chip small" onClick={clearSellList}>リストを空にする</button>
+            </p>
+          </>
+        )}
+      </section>
+
+      <section className="featured" id="featured" aria-label="特選タイトル">
         <h2 className="band-heading">特選タイトル<span>高価買取</span></h2>
         <div className="featured-grid">
           {featured.map((game, index) => (
@@ -268,16 +326,28 @@ export default function App() {
         </div>
       </section>
 
-      <h2 className="band-heading">買取価格を調べる</h2>
+      <h2 className="band-heading" id="search">買取価格を調べる</h2>
       <section className="filters" aria-label="絞り込み">
         <label className="search">
           <span>名前で検索（かな・英字ゆらぎ対応）</span>
           <input
             type="search"
             value={queryInput}
-            placeholder="例: クロノ / pokemon / ぽけもん"
+            placeholder="例: クロノ / pokemon / ぽけもん / JANコード"
             onChange={(e) => setQueryInput(e.target.value)}
           />
+          {suggestions.length > 0 && normalizeSearch(queryInput.trim()) !== normalizeSearch(suggestions[0]?.title ?? "") && (
+            <ul className="suggestions" aria-label="検索候補">
+              {suggestions.map((game) => (
+                <li key={game.id}>
+                  <button type="button" onClick={() => openDetail(game)}>
+                    <span>{game.title}</span>
+                    <span className="suggest-sub">{game.platform}{bestPrice(game) !== null ? ` / ${yen(bestPrice(game) ?? 0)}` : ""}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </label>
         <label>
           <span>機種</span>
@@ -337,6 +407,21 @@ export default function App() {
             <option value="title">名前順</option>
           </select>
         </label>
+        <div className="filter-actions price-quick" aria-label="価格帯クイックフィルタ">
+          {([
+            ["価格帯すべて", null, null],
+            ["〜500円", null, 500],
+            ["500〜2,000円", 500, 2000],
+            ["2,000〜10,000円", 2000, 10000],
+            ["10,000円〜", 10000, null],
+          ] as [string, number | null, number | null][]).map(([label, min, max]) => (
+            <button key={label} type="button" className="chip"
+              aria-pressed={filters.priceMin === min && filters.priceMax === max}
+              onClick={() => setFilters({ ...filters, priceMin: min, priceMax: max })}>
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="filter-actions">
           <button type="button" className="chip" aria-pressed={filters.onlyPriced}
             onClick={() => setFilters({ ...filters, onlyPriced: !filters.onlyPriced })}>価格ありのみ</button>
@@ -345,12 +430,18 @@ export default function App() {
           <button type="button" className="chip" onClick={() => { setFilters(DEFAULT_FILTERS); setQueryInput(""); }}>リセット</button>
           <button type="button" className="chip"
             onClick={() => navigator.clipboard?.writeText(window.location.href)}>共有URLをコピー</button>
+          {favorites.size > 0 && (
+            <button type="button" className="chip" onClick={clearFavorites}>お気に入りを消す</button>
+          )}
         </div>
       </section>
 
       {recent.length > 0 && (
         <p className="recent">
           最近見た:{" "}
+          <button type="button" className="chip small" onClick={() => { setRecent([]); localStorage.setItem("kaitori-recent", "[]"); }}>
+            消す
+          </button>
           {recent.map((id) => games.find((g) => g.id === id)).filter(Boolean).map((game) => (
             <button key={game!.id} type="button" className="chip small" onClick={() => openDetail(game!)}>
               {game!.title}
@@ -359,9 +450,41 @@ export default function App() {
         </p>
       )}
 
-      <p className="count">{filtered.length.toLocaleString("ja-JP")}件中 {Math.min(visibleCount, filtered.length).toLocaleString("ja-JP")}件を表示中</p>
-      <ul className="game-list">
-        {filtered.slice(0, visibleCount).map((game) => (
+      {(() => {
+        const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        const current = Math.min(page, pageCount);
+        const from = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
+        const to = Math.min(filtered.length, current * PAGE_SIZE);
+        const windowPages = [...new Set([1, current - 2, current - 1, current, current + 1, current + 2, pageCount])]
+          .filter((n) => n >= 1 && n <= pageCount).sort((a, b) => a - b);
+        const pager = (
+          <nav className="pager" aria-label="ページ送り">
+            <button type="button" className="chip small" disabled={current <= 1}
+              onClick={() => setPage(current - 1)}>◀ 前へ</button>
+            {windowPages.map((n, i) => (
+              <span key={n} className="pager-item">
+                {i > 0 && windowPages[i - 1] !== n - 1 && <span className="pager-ellipsis">…</span>}
+                <button type="button" className="chip small" aria-current={n === current ? "page" : undefined}
+                  aria-pressed={n === current} onClick={() => setPage(n)}>{n}</button>
+              </span>
+            ))}
+            <button type="button" className="chip small" disabled={current >= pageCount}
+              onClick={() => setPage(current + 1)}>次へ ▶</button>
+          </nav>
+        );
+        return (
+          <>
+            <p className="count" id="results">
+              {filtered.length.toLocaleString("ja-JP")}件中 {from.toLocaleString("ja-JP")}–{to.toLocaleString("ja-JP")}件を表示
+              （{current} / {pageCount}ページ・{{
+                "price-desc": "価格が高い順", "price-asc": "価格が安い順",
+                "year-desc": "発売年が新しい順", "year-asc": "発売年が古い順", title: "名前順",
+              }[filters.sort]}）
+            </p>
+            {pageCount > 1 && pager}
+            <ul className="game-list">
+              {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((game) => (
+
           <li key={game.id} className="game-row" style={{ "--platform": platformColor(game.platform) } as CSSProperties}>
             <button type="button" className="game-main" onClick={() => openDetail(game)}>
               <PackageArt game={game} />
@@ -384,18 +507,37 @@ export default function App() {
               >
                 {favorites.has(game.id) ? "★ お気に入り" : "☆ お気に入り"}
               </button>
+              <button
+                type="button"
+                className="chip small"
+                aria-pressed={sellList.has(game.id)}
+                aria-label={`${game.title}を売りたいリスト${sellList.has(game.id) ? "から外す" : "に追加"}`}
+                onClick={() => toggleSell(game.id)}
+              >
+                {sellList.has(game.id) ? "売りたい ✓" : "売りたい"}
+              </button>
             </div>
           </li>
-        ))}
-      </ul>
-      {filtered.length > visibleCount && (
-        <p className="show-more">
-          <button type="button" className="chip" onClick={() => setVisibleCount((n) => n + 200)}>
-            ▶ もっと見る（残り{filtered.length - visibleCount}件）
-          </button>
-        </p>
-      )}
+              ))}
+            </ul>
+            {pageCount > 1 && pager}
+          </>
+        );
+      })()}
       {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
+
+      <button type="button" className="back-to-top" aria-label="トップへ戻る"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>▲</button>
+      <nav className="bottom-nav" aria-label="ショートカット">
+        <a href="#search">検索</a>
+        <a href="#platforms">機種</a>
+        <a href="#featured">特選</a>
+        <button type="button" onClick={() => {
+          setFilters({ ...filters, onlyFavorites: true });
+          document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+        }}>お気に入り</button>
+        <a href="#sell-list">売りたい{sellGames.length > 0 ? `(${sellGames.length})` : ""}</a>
+      </nav>
 
       <footer className="site-footer">
         価格出典: ふるいち / ブックオフ / ネットオフ ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
@@ -418,6 +560,9 @@ export default function App() {
                 <h2>{selected.title}</h2>
                 <p>{[selected.platform, selected.year ? `${selected.year}年` : null, selected.maker, selected.genre].filter(Boolean).join(" / ")}</p>
                 {selected.image_credit && <p className="credit">{selected.image_credit}</p>}
+                {selected.image_url?.match(/(\d{13})\./)?.[1] && (
+                  <p className="credit">JANコード: {selected.image_url.match(/(\d{13})\./)?.[1]}</p>
+                )}
               </div>
             </div>
             <h3>サイト別買取価格</h3>
@@ -437,6 +582,28 @@ export default function App() {
                     </li>
                   ))}
                 </ul>
+              </>
+            )}
+            <p className="recent">
+              <button type="button" className="chip" aria-pressed={sellList.has(selected.id)}
+                onClick={() => toggleSell(selected.id)}>
+                {sellList.has(selected.id) ? "売りたい ✓" : "売りたいリストに追加"}
+              </button>
+              <button type="button" className="chip" aria-pressed={favorites.has(selected.id)}
+                onClick={() => toggleFavorite(selected.id)}>
+                {favorites.has(selected.id) ? "★ お気に入り" : "☆ お気に入り"}
+              </button>
+            </p>
+            {relatedGames(games, selected).length > 0 && (
+              <>
+                <h3>近いタイトル</h3>
+                <p className="recent">
+                  {relatedGames(games, selected).map((game) => (
+                    <button key={game.id} type="button" className="chip small" onClick={() => openDetail(game)}>
+                      {game.title}（{game.platform}）{bestPrice(game) !== null ? ` ${yen(bestPrice(game) ?? 0)}` : ""}
+                    </button>
+                  ))}
+                </p>
               </>
             )}
             <h3>各サイトで確認</h3>

@@ -60,7 +60,9 @@ function haystack(game: Game): string {
   const cached = haystackCache.get(game);
   if (cached !== undefined) return cached;
   const value = normalizeSearch(
-    [game.title, game.platform, game.maker ?? "", game.genre ?? "", ...game.aliases].join(" "),
+    // JAN code rides in the bookoff package-image filename for some titles.
+    [game.title, game.platform, game.maker ?? "", game.genre ?? "", ...game.aliases,
+     game.image_url?.match(/(\d{13})\./)?.[1] ?? ""].join(" "),
   );
   haystackCache.set(game, value);
   return value;
