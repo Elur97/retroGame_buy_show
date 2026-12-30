@@ -150,58 +150,128 @@ function SlimeMascot() {
   );
 }
 
-/** Original battle-field backdrop for the header: sky, distant hills and
- *  a grass plain with two droplet monsters, drawn from scratch as SVG. */
+/** Original dusk battlefield backdrop for the header: a stormy twilight
+ *  sky, jagged mountains, a ruined tower and monster silhouettes over a
+ *  cracked wasteland, drawn from scratch as SVG (no sun, no official art). */
 function HeaderScene() {
   return (
     <svg className="header-scene" viewBox="0 0 1120 220" preserveAspectRatio="xMidYMax slice"
       aria-hidden="true" focusable="false">
-      <rect width="1120" height="220" fill="#8fd3f4" />
-      <rect width="1120" height="90" fill="#a8dff2" />
-            <g fill="#ffffff" opacity="0.95">
-        <ellipse cx="180" cy="42" rx="58" ry="17" />
-        <ellipse cx="215" cy="30" rx="36" ry="15" />
-        <ellipse cx="700" cy="34" rx="66" ry="16" />
-        <ellipse cx="742" cy="23" rx="38" ry="14" />
-        <ellipse cx="930" cy="70" rx="48" ry="13" />
+      <defs>
+        <linearGradient id="header-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#141331" />
+          <stop offset="42%" stopColor="#3d275e" />
+          <stop offset="72%" stopColor="#8a3b5e" />
+          <stop offset="100%" stopColor="#d96c3f" />
+        </linearGradient>
+        <linearGradient id="header-ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#5a3428" />
+          <stop offset="100%" stopColor="#2b1d20" />
+        </linearGradient>
+      </defs>
+      <rect width="1120" height="220" fill="url(#header-sky)" />
+      {/* early stars in the darkening sky */}
+      <g fill="#fff7d6">
+        <circle cx="90" cy="26" r="2" /><circle cx="210" cy="14" r="1.6" />
+        <circle cx="360" cy="30" r="1.8" /><circle cx="520" cy="16" r="1.5" />
+        <circle cx="660" cy="24" r="2" /><circle cx="820" cy="12" r="1.6" />
+        <circle cx="980" cy="28" r="1.9" /><circle cx="1070" cy="16" r="1.5" />
       </g>
-      {/* distant hills */}
-      <path d="M0 150 Q140 92 300 138 Q430 172 560 128 Q700 84 850 132 Q990 172 1120 130 L1120 220 L0 220 Z" fill="#7fc98a" />
-      <path d="M0 168 Q200 128 420 158 Q640 188 860 152 Q1000 132 1120 158 L1120 220 L0 220 Z" fill="#58b368" />
-      {/* grass plain */}
-      <rect y="182" width="1120" height="38" fill="#3f9e4d" />
-      <g stroke="#2e7d3b" strokeWidth="3" strokeLinecap="round">
-        <path d="M60 206 l4 -10 M76 208 l-3 -9 M240 210 l4 -10 M430 206 l4 -10 M620 210 l-3 -9 M800 206 l4 -10 M980 210 l4 -10" />
+      {/* thunderclouds */}
+      <g fill="#211d3d">
+        <ellipse cx="150" cy="26" rx="150" ry="34" />
+        <ellipse cx="250" cy="14" rx="105" ry="28" />
+        <ellipse cx="620" cy="18" rx="170" ry="32" />
+        <ellipse cx="730" cy="6" rx="110" ry="26" />
+        <ellipse cx="1010" cy="30" rx="145" ry="36" />
+        <ellipse cx="920" cy="14" rx="95" ry="26" />
       </g>
-      <g fill="#ffffff">
-        <circle cx="120" cy="200" r="3" /><circle cx="340" cy="208" r="3" />
-        <circle cx="540" cy="198" r="3" /><circle cx="760" cy="208" r="3" />
-        <circle cx="1040" cy="200" r="3" />
+      <g fill="#2e2752" opacity="0.9">
+        <ellipse cx="180" cy="42" rx="120" ry="24" />
+        <ellipse cx="650" cy="36" rx="135" ry="22" />
+        <ellipse cx="990" cy="48" rx="115" ry="24" />
       </g>
-      {/* blue droplet monster */}
-      <g transform="translate(648 118)">
-        <path d="M40 0 C47 15 72 28 72 48 C72 64 58 70 40 70 C22 70 8 64 8 48 C8 28 33 15 40 0 Z"
-          fill="#3aa7e8" stroke="#1c1a17" strokeWidth="4" strokeLinejoin="round" />
-        <ellipse cx="27" cy="30" rx="7" ry="11" fill="#bfe6fb" opacity="0.85" transform="rotate(-18 27 30)" />
-        <circle cx="31" cy="46" r="3.6" fill="#1c1a17" />
-        <circle cx="49" cy="46" r="3.6" fill="#1c1a17" />
-        <path d="M34 54 Q40 59 46 54" fill="none" stroke="#1c1a17" strokeWidth="3" strokeLinecap="round" />
-        <ellipse cx="22" cy="53" rx="5" ry="3" fill="#f6a8c1" />
-        <ellipse cx="58" cy="53" rx="5" ry="3" fill="#f6a8c1" />
+      {/* lightning (no sun in this sky) */}
+      <g fill="#ffe45e" stroke="#1c1a17" strokeWidth="2" strokeLinejoin="round">
+        <path d="M300 44 L272 92 L292 92 L258 140 L318 82 L296 82 L326 44 Z" />
+        <path d="M884 50 L862 88 L878 88 L850 126 L900 80 L882 80 L906 50 Z" opacity="0.92" />
+      </g>
+      {/* bats fleeing the battlefield */}
+      <g fill="#17142b">
+        <path d="M430 58 q12 -12 24 0 q12 -12 24 0 q-12 3 -17 10 q-7 -6 -14 0 q-5 -7 -17 -10 Z" />
+        <path d="M520 82 q9 -9 18 0 q9 -9 18 0 q-9 2 -13 8 q-5 -5 -10 0 q-4 -6 -13 -8 Z" />
+        <path d="M760 64 q10 -10 20 0 q10 -10 20 0 q-10 2 -14 9 q-6 -5 -12 0 q-4 -7 -14 -9 Z" />
+      </g>
+      {/* jagged mountain ranges */}
+      <path d="M0 158 L90 104 L150 140 L240 88 L330 146 L430 98 L520 150 L620 92 L720 148 L820 100 L920 150 L1010 108 L1120 154 L1120 220 L0 220 Z" fill="#3a2a52" />
+      <path d="M0 176 L120 132 L230 168 L360 124 L500 170 L640 128 L780 172 L920 132 L1040 168 L1120 144 L1120 220 L0 220 Z" fill="#241d38" />
+      {/* ruined watchtower silhouette */}
+      <g fill="#17142b">
+        <path d="M238 176 L244 104 L262 104 L262 92 L276 92 L276 104 L292 104 L298 176 Z" />
+        <path d="M244 104 L292 104 L286 88 L268 96 L254 84 Z" />
+        <rect x="261" y="122" width="13" height="20" fill="#ffb347" />
+        <path d="M258 176 L258 152 Q268 142 278 152 L278 176 Z" fill="#0f0d20" />
+      </g>
+      {/* cracked wasteland */}
+      <rect y="176" width="1120" height="44" fill="url(#header-ground)" />
+      <g stroke="#1d1418" strokeWidth="3" strokeLinecap="round" fill="none">
+        <path d="M40 202 l38 -6 l24 8 M300 210 l44 -8 l28 7 M560 204 l40 -6 l26 8 M830 211 l46 -8 l30 7" />
+        <path d="M150 216 l30 -5 M690 218 l34 -5 M1010 204 l36 -6" />
+      </g>
+      <g fill="#17142b">
+        <path d="M96 190 l22 -16 l18 16 Z" />
+        <path d="M470 194 l26 -20 l20 20 Z" />
+        <path d="M930 192 l24 -18 l19 18 Z" />
+        <path d="M1046 198 l18 -13 l15 13 Z" />
+      </g>
+      {/* dead trees */}
+      <g stroke="#120f22" strokeWidth="6" strokeLinecap="round" fill="none">
+        <path d="M392 188 L398 142 M398 154 L374 134 M398 146 L424 128 M398 162 L376 152" />
+        <path d="M1002 190 L996 148 M996 160 L972 142 M996 152 L1020 136" />
+      </g>
+      {/* horned shadow monster */}
+      <g transform="translate(548 124)">
+        <path d="M12 18 Q-4 2 4 -14 Q18 0 28 8 M76 18 Q92 2 84 -14 Q70 0 60 8" fill="none" stroke="#120f22" strokeWidth="8" strokeLinecap="round" />
+        <ellipse cx="44" cy="42" rx="40" ry="34" fill="#241d38" stroke="#0f0d20" strokeWidth="4" />
+        <circle cx="30" cy="38" r="4" fill="#ffcf4d" />
+        <circle cx="58" cy="38" r="4" fill="#ffcf4d" />
+        <path d="M28 56 Q44 66 60 56 L54 64 L48 57 L42 65 L36 57 Z" fill="#fff7d6" />
+      </g>
+      {/* blue droplet monster, battle-ready */}
+      <g transform="translate(650 104)">
+        <path d="M44 0 C52 17 80 31 80 54 C80 72 64 79 44 79 C24 79 8 72 8 54 C8 31 36 17 44 0 Z"
+          fill="#2f8fd0" stroke="#10101f" strokeWidth="4" strokeLinejoin="round" />
+        <ellipse cx="29" cy="34" rx="8" ry="13" fill="#bfe6fb" opacity="0.8" transform="rotate(-18 29 34)" />
+        <path d="M24 44 L38 50 M64 44 L50 50" stroke="#10101f" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="33" cy="55" r="4" fill="#10101f" />
+        <circle cx="55" cy="55" r="4" fill="#10101f" />
+        <path d="M35 67 Q44 62 53 67" fill="none" stroke="#10101f" strokeWidth="3.5" strokeLinecap="round" />
       </g>
       {/* metal droplet monster */}
-      <g transform="translate(736 138)">
-        <path d="M30 0 C35 11 54 21 54 36 C54 48 43 53 30 53 C17 53 6 48 6 36 C6 21 25 11 30 0 Z"
-          fill="#b9c2cc" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
-        <ellipse cx="20" cy="22" rx="5" ry="8" fill="#eef3f7" opacity="0.9" transform="rotate(-18 20 22)" />
-        <circle cx="23" cy="35" r="2.8" fill="#1c1a17" />
-        <circle cx="37" cy="35" r="2.8" fill="#1c1a17" />
-        <path d="M25 41 Q30 45 35 41" fill="none" stroke="#1c1a17" strokeWidth="2.6" strokeLinecap="round" />
+      <g transform="translate(752 126)">
+        <path d="M34 0 C40 13 62 24 62 42 C62 56 49 62 34 62 C19 62 6 56 6 42 C6 24 28 13 34 0 Z"
+          fill="#9aa7b4" stroke="#10101f" strokeWidth="3.5" strokeLinejoin="round" />
+        <ellipse cx="22" cy="25" rx="6" ry="9" fill="#eef3f7" opacity="0.9" transform="rotate(-18 22 25)" />
+        <path d="M17 34 L29 39 M51 34 L39 39" stroke="#10101f" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx="25" cy="43" r="3.2" fill="#10101f" />
+        <circle cx="43" cy="43" r="3.2" fill="#10101f" />
+        <path d="M27 52 Q34 48 41 52" fill="none" stroke="#10101f" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* small red droplet monster joining the fray */}
+      <g transform="translate(838 146)">
+        <path d="M24 0 C28 9 44 17 44 30 C44 40 35 45 24 45 C13 45 4 40 4 30 C4 17 20 9 24 0 Z"
+          fill="#d94f3d" stroke="#10101f" strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="17" cy="29" r="2.6" fill="#10101f" />
+        <circle cx="31" cy="29" r="2.6" fill="#10101f" />
+        <path d="M18 37 Q24 33 30 37" fill="none" stroke="#10101f" strokeWidth="2.6" strokeLinecap="round" />
+      </g>
+      {/* dry grass tufts */}
+      <g stroke="#120f22" strokeWidth="3" strokeLinecap="round">
+        <path d="M180 208 l4 -12 M196 210 l-3 -10 M520 212 l4 -11 M720 210 l-3 -10 M900 212 l4 -11" />
       </g>
     </svg>
   );
 }
-
 /**
  * Loading screen: an original blue hedgehog curled into a spinning ball,
  * drawn from scratch as inline SVG (no official artwork or sprites).
@@ -449,7 +519,7 @@ export default function App() {
       </section>
 
       <section className="sell-panel" id="sell-list" aria-label="売りたいリスト">
-        <h2 className="band-heading">売りたいリスト<span>合計比較</span></h2>
+        <h2 className="band-heading">売りたいリスト</h2>
         {sellGames.length === 0 ? (
           <p className="sell-empty">リスト行の「売りたい」ボタンで追加すると、サイト別の合計買取額を比べられます。</p>
         ) : (
@@ -479,7 +549,7 @@ export default function App() {
       </section>
 
       <section className="featured" id="featured" aria-label="特選タイトル">
-        <h2 className="band-heading">特選タイトル<span>高価買取</span></h2>
+        <h2 className="band-heading">特選タイトル</h2>
         <div className="featured-grid">
           {featured.map((game, index) => (
             <button key={game.id} type="button" className="featured-card" onClick={() => openDetail(game)}>
@@ -552,18 +622,18 @@ export default function App() {
         <label>
           <span>発売年{years.length ? `（${Math.min(...years)}–${Math.max(...years)}）` : ""}</span>
           <span className="range">
-            <input type="number" placeholder="から" value={filters.yearFrom ?? ""}
+            <input type="number" placeholder="例: 1995年から" aria-label="発売年（から）" value={filters.yearFrom ?? ""}
               onChange={(e) => setFilters({ ...filters, yearFrom: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="まで" value={filters.yearTo ?? ""}
+            <input type="number" placeholder="例: 2005年まで" aria-label="発売年（まで）" value={filters.yearTo ?? ""}
               onChange={(e) => setFilters({ ...filters, yearTo: e.target.value ? Number(e.target.value) : null })} />
           </span>
         </label>
         <label>
           <span>最高買取価格（円）</span>
           <span className="range">
-            <input type="number" placeholder="下限" value={filters.priceMin ?? ""}
+            <input type="number" placeholder="例: 1,000円から" aria-label="最高買取価格（下限）" value={filters.priceMin ?? ""}
               onChange={(e) => setFilters({ ...filters, priceMin: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="上限" value={filters.priceMax ?? ""}
+            <input type="number" placeholder="例: 10,000円まで" aria-label="最高買取価格（上限）" value={filters.priceMax ?? ""}
               onChange={(e) => setFilters({ ...filters, priceMax: e.target.value ? Number(e.target.value) : null })} />
           </span>
         </label>
@@ -715,7 +785,7 @@ export default function App() {
       </nav>
 
       <section className="share-panel" aria-label="みんなにおすすめ">
-        <h2 className="band-heading">みんなにおすすめしてね！<span>共有</span></h2>
+        <h2 className="band-heading">みんなにおすすめしてね！</h2>
         <div className="share-box">
           <p>買取価格比較したったーを友だちにも教えてあげよう。</p>
           <div className="share-actions">
@@ -730,7 +800,7 @@ export default function App() {
       </section>
 
       <section className="share-panel" aria-label="お問い合わせ">
-        <h2 className="band-heading">お問い合わせ<span>メール</span></h2>
+        <h2 className="band-heading">お問い合わせ</h2>
         <div className="share-box">
           <p>不具合や価格の間違いなど、気づいたことがあればメールで教えてね。</p>
           <div className="share-actions">
