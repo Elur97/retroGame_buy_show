@@ -110,6 +110,59 @@ function PriceBars({ game }: { game: Game }) {
   );
 }
 
+/**
+ * Loading screen: an original blue hedgehog curled into a spinning ball,
+ * drawn from scratch as inline SVG (no official artwork or sprites).
+ * The caption sits above the illustration, as requested.
+ */
+function LoadingScreen() {
+  return (
+    <main className="loading-screen" role="status" aria-live="polite" aria-label="ページをリロードしています">
+      <p className="loading-caption">ページをリロードしています</p>
+      <svg className="loading-hedgehog" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
+        {/* speed lines trailing behind the spin */}
+        <g className="loading-speed-lines" stroke="#12808a" strokeWidth="6" strokeLinecap="round">
+          <line x1="8" y1="62" x2="52" y2="62" />
+          <line x1="2" y1="92" x2="58" y2="92" />
+          <line x1="14" y1="122" x2="54" y2="122" />
+        </g>
+        <ellipse className="loading-shadow" cx="140" cy="164" rx="58" ry="10" fill="rgba(28,26,23,0.22)" />
+        <g className="loading-spin">
+          {/* quills sweeping around the curled-up body */}
+          <g fill="#1464d8" stroke="#1c1a17" strokeWidth="4" strokeLinejoin="round">
+            <path d="M140 26 L162 66 L120 60 Z" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(45 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(90 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(135 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(180 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(225 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(270 140 92)" />
+            <path d="M140 26 L162 66 L120 60 Z" transform="rotate(315 140 92)" />
+          </g>
+          <circle cx="140" cy="92" r="47" fill="#1b7fe0" stroke="#1c1a17" strokeWidth="4" />
+          {/* swirl arcs that make the rotation readable */}
+          <path d="M108 66 A38 38 0 0 1 160 58" fill="none" stroke="#bfe3ff" strokeWidth="7" strokeLinecap="round" />
+          <path d="M172 118 A38 38 0 0 1 120 126" fill="none" stroke="#0d4fa8" strokeWidth="7" strokeLinecap="round" />
+          {/* cream muzzle, closed eye and nose peeking out of the curl */}
+          <ellipse cx="162" cy="104" rx="24" ry="17" fill="#f6d7a8" stroke="#1c1a17" strokeWidth="3.5" />
+          <path d="M146 88 Q154 94 162 88" fill="none" stroke="#1c1a17" strokeWidth="4" strokeLinecap="round" />
+          <ellipse cx="182" cy="100" rx="6" ry="4.5" fill="#1c1a17" />
+          <path d="M158 112 Q166 117 174 112" fill="none" stroke="#1c1a17" strokeWidth="3.5" strokeLinecap="round" />
+          {/* one red shoe kicking out of the spin */}
+          <path d="M112 132 L88 148 Q82 152 88 157 L118 157 Q126 157 124 148 L120 136 Z"
+            fill="#d4000f" stroke="#1c1a17" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M88 157 L124 157" stroke="#fffaf0" strokeWidth="5" strokeLinecap="round" />
+        </g>
+        {/* motion arcs around the ball */}
+        <g fill="none" stroke="#fd8a24" strokeWidth="6" strokeLinecap="round" className="loading-arcs">
+          <path d="M84 40 A72 72 0 0 1 150 22" />
+          <path d="M206 128 A72 72 0 0 1 140 162" />
+        </g>
+      </svg>
+    </main>
+  );
+}
+
 export default function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
@@ -211,7 +264,7 @@ export default function App() {
   };
 
   if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
-  if (!dataset) return <main className="wrap"><p>読み込み中…</p></main>;
+  if (!dataset) return <LoadingScreen />;
 
 
   return (
@@ -333,7 +386,7 @@ export default function App() {
           <input
             type="search"
             value={queryInput}
-            placeholder="例: クロノ / pokemon / ぽけもん / JANコード"
+            placeholder="例: ポケモン / モンスターハンター / スマブラ"
             onChange={(e) => setQueryInput(e.target.value)}
           />
           {suggestions.length > 0 && normalizeSearch(queryInput.trim()) !== normalizeSearch(suggestions[0]?.title ?? "") && (
