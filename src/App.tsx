@@ -155,7 +155,7 @@ function SlimeMascot() {
  *  cracked wasteland, drawn from scratch as SVG (no sun, no official art). */
 function HeaderScene() {
   return (
-    <svg className="header-scene" viewBox="0 0 1120 220" preserveAspectRatio="xMidYMax slice"
+    <svg className="header-scene" viewBox="0 0 1120 220" preserveAspectRatio="xMaxYMax slice"
       aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="header-sky" x1="0" y1="0" x2="0" y2="1">
@@ -230,7 +230,7 @@ function HeaderScene() {
         <path d="M1002 190 L996 148 M996 160 L972 142 M996 152 L1020 136" />
       </g>
       {/* horned shadow monster */}
-      <g transform="translate(548 124)">
+      <g transform="translate(708 124)">
         <path d="M12 18 Q-4 2 4 -14 Q18 0 28 8 M76 18 Q92 2 84 -14 Q70 0 60 8" fill="none" stroke="#120f22" strokeWidth="8" strokeLinecap="round" />
         <ellipse cx="44" cy="42" rx="40" ry="34" fill="#241d38" stroke="#0f0d20" strokeWidth="4" />
         <circle cx="30" cy="38" r="4" fill="#ffcf4d" />
@@ -238,7 +238,7 @@ function HeaderScene() {
         <path d="M28 56 Q44 66 60 56 L54 64 L48 57 L42 65 L36 57 Z" fill="#fff7d6" />
       </g>
       {/* blue droplet monster, battle-ready */}
-      <g transform="translate(650 104)">
+      <g transform="translate(810 104)">
         <path d="M44 0 C52 17 80 31 80 54 C80 72 64 79 44 79 C24 79 8 72 8 54 C8 31 36 17 44 0 Z"
           fill="#2f8fd0" stroke="#10101f" strokeWidth="4" strokeLinejoin="round" />
         <ellipse cx="29" cy="34" rx="8" ry="13" fill="#bfe6fb" opacity="0.8" transform="rotate(-18 29 34)" />
@@ -248,7 +248,7 @@ function HeaderScene() {
         <path d="M35 67 Q44 62 53 67" fill="none" stroke="#10101f" strokeWidth="3.5" strokeLinecap="round" />
       </g>
       {/* metal droplet monster */}
-      <g transform="translate(752 126)">
+      <g transform="translate(912 126)">
         <path d="M34 0 C40 13 62 24 62 42 C62 56 49 62 34 62 C19 62 6 56 6 42 C6 24 28 13 34 0 Z"
           fill="#9aa7b4" stroke="#10101f" strokeWidth="3.5" strokeLinejoin="round" />
         <ellipse cx="22" cy="25" rx="6" ry="9" fill="#eef3f7" opacity="0.9" transform="rotate(-18 22 25)" />
@@ -258,7 +258,7 @@ function HeaderScene() {
         <path d="M27 52 Q34 48 41 52" fill="none" stroke="#10101f" strokeWidth="3" strokeLinecap="round" />
       </g>
       {/* small red droplet monster joining the fray */}
-      <g transform="translate(838 146)">
+      <g transform="translate(998 146)">
         <path d="M24 0 C28 9 44 17 44 30 C44 40 35 45 24 45 C13 45 4 40 4 30 C4 17 20 9 24 0 Z"
           fill="#d94f3d" stroke="#10101f" strokeWidth="3" strokeLinejoin="round" />
         <circle cx="17" cy="29" r="2.6" fill="#10101f" />
