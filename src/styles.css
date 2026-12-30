@@ -798,3 +798,7 @@ input::placeholder { color: var(--muted); }
 @media (max-width: 860px) {
   .link-list a { font-size: 11px; letter-spacing: 0; }
 }
+.stat .package-img, .stat .package-placeholder { width: 54px; height: 72px; flex: none; }
+@media (max-width: 860px) {
+  .stat .package-img, .stat .package-placeholder { width: 48px; height: 64px; }
+}

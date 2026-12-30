@@ -150,36 +150,6 @@ function SlimeMascot() {
   );
 }
 
-function HeroMascot() {
-  return (
-    <svg className="mascot mascot-hero" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      {/* cape */}
-      <path d="M28 52 L14 92 L40 92 L38 58 Z" fill="#d64541" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
-      {/* tunic */}
-      <path d="M36 54 L64 54 L70 92 L30 92 Z" fill="#2e6db4" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
-      <rect x="34" y="72" width="32" height="7" fill="#8a5a2b" stroke="#1c1a17" strokeWidth="3" />
-      <rect x="46" y="72" width="9" height="7" fill="#f5c542" stroke="#1c1a17" strokeWidth="2.5" />
-      {/* sword */}
-      <path d="M74 44 L90 14 L95 18 L82 50 Z" fill="#dfe6ee" stroke="#1c1a17" strokeWidth="3" strokeLinejoin="round" />
-      <rect x="68" y="46" width="16" height="5" rx="2" fill="#f5c542" stroke="#1c1a17" strokeWidth="2.5" transform="rotate(38 76 48)" />
-      {/* face */}
-      <circle cx="50" cy="38" r="19" fill="#ffd9b3" stroke="#1c1a17" strokeWidth="3.5" />
-      {/* spiky hair */}
-      <path d="M31 36 L28 18 L40 27 L44 12 L52 24 L60 11 L64 25 L73 18 L69 37 Q50 26 31 36 Z"
-        fill="#6b4226" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
-      {/* circlet */}
-      <path d="M33 33 Q50 25 67 33" fill="none" stroke="#f5c542" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="50" cy="29" r="4" fill="#e63946" stroke="#1c1a17" strokeWidth="2" />
-      <circle cx="43" cy="41" r="2.6" fill="#1c1a17" />
-      <circle cx="57" cy="41" r="2.6" fill="#1c1a17" />
-      <path d="M45 48 Q50 52 55 48" fill="none" stroke="#1c1a17" strokeWidth="2.8" strokeLinecap="round" />
-      <ellipse cx="36" cy="47" rx="4.5" ry="2.6" fill="#f6a8c1" opacity="0.9" />
-      <ellipse cx="64" cy="47" rx="4.5" ry="2.6" fill="#f6a8c1" opacity="0.9" />
-    </svg>
-  );
-}
-
-
 /** Original battle-field backdrop for the header: sky, distant hills and
  *  a grass plain with two droplet monsters, drawn from scratch as SVG. */
 function HeaderScene() {
@@ -188,8 +158,7 @@ function HeaderScene() {
       aria-hidden="true" focusable="false">
       <rect width="1120" height="220" fill="#8fd3f4" />
       <rect width="1120" height="90" fill="#a8dff2" />
-      <circle cx="820" cy="42" r="26" fill="#fff3b0" stroke="#f5c542" strokeWidth="4" />
-      <g fill="#ffffff" opacity="0.95">
+            <g fill="#ffffff" opacity="0.95">
         <ellipse cx="180" cy="42" rx="58" ry="17" />
         <ellipse cx="215" cy="30" rx="36" ry="15" />
         <ellipse cx="700" cy="34" rx="66" ry="16" />
@@ -436,7 +405,7 @@ export default function App() {
       <section className="stats" aria-label="今の買取情報">
         <button type="button" className="stat stat-button" disabled={!hud.top}
           onClick={() => hud.top && openDetail(hud.top)}>
-          <SlimeMascot />
+          {hud.top ? <PackageArt game={hud.top} /> : <SlimeMascot />}
           <span className="stat-text">
             <span className="stat-label">最高買取</span>
             <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
@@ -444,7 +413,6 @@ export default function App() {
           </span>
         </button>
         <div className="stat">
-          <HeroMascot />
           <span className="stat-text">
             <span className="stat-label">扱っている件数</span>
             <strong>{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
