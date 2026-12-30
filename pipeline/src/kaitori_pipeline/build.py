@@ -175,9 +175,16 @@ def listing_platform(listing: Listing) -> str | None:
             return platform
         return infer_platform_from_title(listing.title)
     if listing.site_id == "bookoff-takuhai":
+        # hint arrives space-stripped ("PSVita", "Switch2", ...): restore
+        # the canonical platform names used by the other sites.
+        canonical = {
+            "PSVita": "PS Vita", "Switch2": "Switch 2", "WiiU": "Wii U",
+            "Xbox360": "Xbox 360", "XboxOne": "Xbox One",
+            "XboxSeries": "Xbox Series",
+        }
         if hint == "レトロ":
             return infer_platform_from_title(listing.title) or "レトロ"
-        return hint or infer_platform_from_title(listing.title)
+        return canonical.get(hint, hint) or infer_platform_from_title(listing.title)
     if listing.site_id == "bookoff":
         if hint in BOOKOFF_PLATFORM_NFKC:
             return BOOKOFF_PLATFORM_NFKC[hint]

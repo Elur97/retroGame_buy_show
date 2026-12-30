@@ -356,8 +356,8 @@ export default function App() {
   const copyUrl = async (kind: "top" | "filtered", url: string) => {
     try {
       await navigator.clipboard?.writeText(url);
+      // Stay solid orange until another button is pressed.
       setCopied(kind);
-      window.setTimeout(() => setCopied(null), 2000);
     } catch {
       setCopied(null);
     }
@@ -407,7 +407,7 @@ export default function App() {
           onClick={() => hud.top && openDetail(hud.top)}>
           {hud.top ? <PackageArt game={hud.top} /> : <SlimeMascot />}
           <span className="stat-text">
-            <span className="stat-label">最高買取</span>
+            <span className="stat-label">本日の最高買取額作品</span>
             <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
             <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
           </span>
@@ -415,7 +415,7 @@ export default function App() {
         <div className="stat">
           <span className="stat-text">
             <span className="stat-label">扱っている件数</span>
-            <strong>{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
+            <strong className="stat-count">{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
             <span className="stat-sub">レトロ作品から最新作品まで</span>
           </span>
         </div>
@@ -719,10 +719,10 @@ export default function App() {
         <div className="share-box">
           <p>買取価格比較したったーを友だちにも教えてあげよう。</p>
           <div className="share-actions">
-            <button type="button" className="chip" onClick={copyShareUrl}>
+            <button type="button" className="chip" aria-pressed={copied === "top"} onClick={copyShareUrl}>
               {copied === "top" ? "コピーしたよ！" : "トップページのURLをコピー"}
             </button>
-            <button type="button" className="chip" onClick={copyFilteredUrl}>
+            <button type="button" className="chip" aria-pressed={copied === "filtered"} onClick={copyFilteredUrl}>
               {copied === "filtered" ? "コピーしたよ！" : "今の絞り込み条件のURLをコピー"}
             </button>
           </div>
@@ -736,7 +736,7 @@ export default function App() {
           <div className="share-actions">
             <a className="chip contact-link"
               href="mailto:urase0907@gmail.com?subject=%E8%B2%B7%E5%8F%96%E4%BE%A1%E6%A0%BC%E6%AF%94%E8%BC%83%E3%81%97%E3%81%9F%E3%81%A3%E3%81%9F%E3%83%BC%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6&body=%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E5%86%85%E5%AE%B9%3A%0A">
-              urase0907@gmail.com 宛にメールする
+              管理者にメールする
             </a>
           </div>
           <p className="contact-note">時間帯によっては対応が遅れる場合がございます。</p>

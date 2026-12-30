@@ -86,7 +86,7 @@ export function relatedGames(games: Game[], target: Game, limit = 6): Game[] {
 
 /** Cartridge shelf order: newest consoles first (Switch 2 on the left). */
 export const PLATFORM_ORDER = [
-  "Switch 2", "Xbox Series", "PS5", "Switch", "Xbox One", "PS4", "Wii U",
+  "Switch 2", "PS5", "Xbox Series", "Switch", "Xbox One", "PS4", "Wii U",
   "PS Vita", "3DS", "Wii", "PS3", "Xbox 360", "PSP", "DS", "Xbox", "PS2",
   "GC", "GBA", "DC", "N64", "ネオジオ", "PS1", "SS", "SFC", "GB", "MD",
   "PCE", "FC", "PC", "レトロ",

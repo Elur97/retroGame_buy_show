@@ -802,3 +802,8 @@ input::placeholder { color: var(--muted); }
 @media (max-width: 860px) {
   .stat .package-img, .stat .package-placeholder { width: 48px; height: 64px; }
 }
+.stat .stat-count { font-size: 44px; line-height: 1.05; }
+.stat .stat-count small { font-size: 18px; }
+@media (max-width: 860px) {
+  .stat .stat-count { font-size: 40px; }
+}
