@@ -195,10 +195,16 @@ export default function App() {
       </header>
 
       <section className="stats" aria-label="統計">
-        <div><strong>{games.length}</strong><span>収録タイトル</span></div>
-        <div><strong>{pricedCount}</strong><span>価格取得済み</span></div>
-        <div><strong>{games.reduce((n, g) => n + g.quotes.length, 0)}</strong><span>価格データ件数</span></div>
-        <div><strong>{platforms.length}</strong><span>機種</span></div>
+        <div className="stat"><span className="stat-label">TITLE</span><strong>{games.length}</strong><span className="stat-sub">収録タイトル</span></div>
+        <div className="stat stat-hp">
+          <span className="stat-label">PRICED</span><strong>{pricedCount}<small>/{games.length}</small></strong>
+          <span className="hp-track" aria-hidden="true">
+            <span className="hp-fill" style={{ width: `${games.length ? (pricedCount / games.length) * 100 : 0}%` }} />
+          </span>
+          <span className="stat-sub">価格取得済み</span>
+        </div>
+        <div className="stat"><span className="stat-label">DATA</span><strong>{games.reduce((n, g) => n + g.quotes.length, 0)}</strong><span className="stat-sub">価格データ件数</span></div>
+        <div className="stat"><span className="stat-label">HARD</span><strong>{platforms.length}</strong><span className="stat-sub">機種</span></div>
       </section>
 
 
@@ -207,16 +213,22 @@ export default function App() {
         <div className="platform-grid">
           <button type="button" className="platform-tile" aria-pressed={filters.platform === ""}
             onClick={() => setFilters({ ...filters, platform: "" })}>
-            <span className="platform-tile-name">すべて</span>
-            <span className="platform-tile-count">{games.length}件</span>
+            <span className="cart-grip" aria-hidden="true" />
+            <span className="cart-label">
+              <span className="platform-tile-name">すべて</span>
+              <span className="platform-tile-count">{games.length}件</span>
+            </span>
           </button>
           {platforms.map((platform) => (
             <button key={platform} type="button" className="platform-tile"
               style={{ "--platform": platformColor(platform) } as CSSProperties}
               aria-pressed={filters.platform === platform}
               onClick={() => setFilters({ ...filters, platform: filters.platform === platform ? "" : platform })}>
-              <span className="platform-tile-name">{platform}</span>
-              <span className="platform-tile-count">{games.filter((g) => g.platform === platform).length}件</span>
+              <span className="cart-grip" aria-hidden="true" />
+              <span className="cart-label">
+                <span className="platform-tile-name">{platform}</span>
+                <span className="platform-tile-count">{games.filter((g) => g.platform === platform).length}件</span>
+              </span>
             </button>
           ))}
         </div>
@@ -226,13 +238,16 @@ export default function App() {
         <h2 className="band-heading">特選タイトル<span>高価買取</span></h2>
         <div className="featured-grid">
           {[...games].filter((g) => bestPrice(g) !== null)
-            .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0)).slice(0, 4).map((game) => (
+            .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0)).slice(0, 4).map((game, index) => (
             <button key={game.id} type="button" className="featured-card" onClick={() => openDetail(game)}>
-              <span className="featured-badge">超高価買取</span>
+              <span className="featured-rank" aria-label={`${index + 1}位`}>{index + 1}</span>
               <PackageArt game={game} />
-              <span className="featured-title">{game.title}</span>
-              <span className="featured-platform">{game.platform}</span>
-              <span className="featured-price">買取価格 <strong>{yen(bestPrice(game) ?? 0)}</strong></span>
+              <span className="featured-body">
+                <span className="featured-badge">超高価買取</span>
+                <span className="featured-title">{game.title}</span>
+                <span className="featured-platform">{game.platform} / {game.year}年</span>
+                <span className="featured-price">買取価格 <strong>{yen(bestPrice(game) ?? 0)}</strong></span>
+              </span>
             </button>
           ))}
         </div>
