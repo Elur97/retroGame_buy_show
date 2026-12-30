@@ -179,6 +179,60 @@ function HeroMascot() {
   );
 }
 
+
+/** Original battle-field backdrop for the header: sky, distant hills and
+ *  a grass plain with two droplet monsters, drawn from scratch as SVG. */
+function HeaderScene() {
+  return (
+    <svg className="header-scene" viewBox="0 0 1120 220" preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true" focusable="false">
+      <rect width="1120" height="220" fill="#8fd3f4" />
+      <rect width="1120" height="90" fill="#a8dff2" />
+      <circle cx="820" cy="42" r="26" fill="#fff3b0" stroke="#f5c542" strokeWidth="4" />
+      <g fill="#ffffff" opacity="0.95">
+        <ellipse cx="180" cy="42" rx="58" ry="17" />
+        <ellipse cx="215" cy="30" rx="36" ry="15" />
+        <ellipse cx="700" cy="34" rx="66" ry="16" />
+        <ellipse cx="742" cy="23" rx="38" ry="14" />
+        <ellipse cx="930" cy="70" rx="48" ry="13" />
+      </g>
+      {/* distant hills */}
+      <path d="M0 150 Q140 92 300 138 Q430 172 560 128 Q700 84 850 132 Q990 172 1120 130 L1120 220 L0 220 Z" fill="#7fc98a" />
+      <path d="M0 168 Q200 128 420 158 Q640 188 860 152 Q1000 132 1120 158 L1120 220 L0 220 Z" fill="#58b368" />
+      {/* grass plain */}
+      <rect y="182" width="1120" height="38" fill="#3f9e4d" />
+      <g stroke="#2e7d3b" strokeWidth="3" strokeLinecap="round">
+        <path d="M60 206 l4 -10 M76 208 l-3 -9 M240 210 l4 -10 M430 206 l4 -10 M620 210 l-3 -9 M800 206 l4 -10 M980 210 l4 -10" />
+      </g>
+      <g fill="#ffffff">
+        <circle cx="120" cy="200" r="3" /><circle cx="340" cy="208" r="3" />
+        <circle cx="540" cy="198" r="3" /><circle cx="760" cy="208" r="3" />
+        <circle cx="1040" cy="200" r="3" />
+      </g>
+      {/* blue droplet monster */}
+      <g transform="translate(648 118)">
+        <path d="M40 0 C47 15 72 28 72 48 C72 64 58 70 40 70 C22 70 8 64 8 48 C8 28 33 15 40 0 Z"
+          fill="#3aa7e8" stroke="#1c1a17" strokeWidth="4" strokeLinejoin="round" />
+        <ellipse cx="27" cy="30" rx="7" ry="11" fill="#bfe6fb" opacity="0.85" transform="rotate(-18 27 30)" />
+        <circle cx="31" cy="46" r="3.6" fill="#1c1a17" />
+        <circle cx="49" cy="46" r="3.6" fill="#1c1a17" />
+        <path d="M34 54 Q40 59 46 54" fill="none" stroke="#1c1a17" strokeWidth="3" strokeLinecap="round" />
+        <ellipse cx="22" cy="53" rx="5" ry="3" fill="#f6a8c1" />
+        <ellipse cx="58" cy="53" rx="5" ry="3" fill="#f6a8c1" />
+      </g>
+      {/* metal droplet monster */}
+      <g transform="translate(736 138)">
+        <path d="M30 0 C35 11 54 21 54 36 C54 48 43 53 30 53 C17 53 6 48 6 36 C6 21 25 11 30 0 Z"
+          fill="#b9c2cc" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
+        <ellipse cx="20" cy="22" rx="5" ry="8" fill="#eef3f7" opacity="0.9" transform="rotate(-18 20 22)" />
+        <circle cx="23" cy="35" r="2.8" fill="#1c1a17" />
+        <circle cx="37" cy="35" r="2.8" fill="#1c1a17" />
+        <path d="M25 41 Q30 45 35 41" fill="none" stroke="#1c1a17" strokeWidth="2.6" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
 /**
  * Loading screen: an original blue hedgehog curled into a spinning ball,
  * drawn from scratch as inline SVG (no official artwork or sprites).
@@ -359,15 +413,9 @@ export default function App() {
     return (
       <main className="wrap" aria-busy="true">
         <header className="site-header">
-          <div>
+          <HeaderScene />
+          <div className="header-text">
             <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
-            <span className="header-cloud header-cloud-a" aria-hidden="true" />
-            <span className="header-cloud header-cloud-b" aria-hidden="true" />
-            <div className="platform-stripe" aria-hidden="true">
-              {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
-                <span key={name} style={{ background: color }} title={name} />
-              ))}
-            </div>
           </div>
         </header>
         <LoadingScreen />
@@ -379,15 +427,9 @@ export default function App() {
   return (
     <main className="wrap">
       <header className="site-header">
-        <div>
+        <HeaderScene />
+        <div className="header-text">
           <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
-          <span className="header-cloud header-cloud-a" aria-hidden="true" />
-          <span className="header-cloud header-cloud-b" aria-hidden="true" />
-          <div className="platform-stripe" aria-hidden="true">
-            {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
-              <span key={name} style={{ background: color }} title={name} />
-            ))}
-          </div>
         </div>
       </header>
 
