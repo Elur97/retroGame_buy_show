@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadDataset } from "./data";
+import { imageCredit, loadDataset, loadInitial, type Game } from "./data";
 
 const indexBody = {
   generated_at: "2026-12-31T00:00:00Z",
@@ -48,7 +48,7 @@ describe("loadDataset loading robustness", () => {
   it("reports shard progress and keeps loading when one shard fails", async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith("index.json")) return jsonResponse(indexBody);
-      if (url.endsWith("games-fc.json")) return jsonResponse([game]);
+      if (url.includes("games-fc.json")) return jsonResponse([game]);
       return new Response("ng", { status: 500 });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -79,7 +79,7 @@ describe("loadDataset loading robustness", () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {
       if (url.endsWith("index.json")) return Promise.resolve(jsonResponse(indexBody));
-      if (url.endsWith("games-fc.json")) return Promise.resolve(jsonResponse([game]));
+      if (url.includes("games-fc.json")) return Promise.resolve(jsonResponse([game]));
       // Stalled connection: only settles when aborted.
       return new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () =>
@@ -92,5 +92,63 @@ describe("loadDataset loading robustness", () => {
     await vi.advanceTimersByTimeAsync(25_000);
     const dataset = await promise;
     expect(dataset.games).toHaveLength(1);
+  });
+});
+
+describe("progressive first paint + versioned shard cache", () => {
+  it("loads initial.json as a partial dataset with catalog metadata", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toContain("data/initial.json");
+      expect(init?.cache).toBe("no-store");
+      return jsonResponse({
+        generated_at: "2026-12-31T00:00:00Z",
+        sites: indexBody.sites,
+        total: 15000,
+        platform_counts: { FC: 659, SFC: 661 },
+        makers: ["任天堂"],
+        genres: ["RPG"],
+        year_range: [1980, 2027],
+        games: [game],
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const initial = await loadInitial();
+    expect(initial?.complete).toBe(false);
+    expect(initial?.total).toBe(15000);
+    expect(initial?.platformCounts).toEqual({ FC: 659, SFC: 661 });
+    expect(initial?.games).toHaveLength(1);
+  });
+
+  it("returns null when initial.json is missing (older deploy)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("ng", { status: 404 })));
+    expect(await loadInitial()).toBeNull();
+  });
+
+  it("fetches shards version-keyed and cacheable, index no-store", async () => {
+    const calls: [string, RequestCache | undefined][] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push([url, init?.cache]);
+      if (url.endsWith("index.json")) return jsonResponse(indexBody);
+      return jsonResponse([game]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const dataset = await loadDataset();
+    expect(dataset.complete).toBe(true);
+    const shardCalls = calls.filter(([url]) => url.includes("games-"));
+    expect(shardCalls.length).toBeGreaterThan(0);
+    for (const [url, cache] of shardCalls) {
+      expect(url).toContain("?v=2026-12-31T00%3A00%3A00Z");
+      expect(cache).toBe("force-cache");
+    }
+    expect(calls.find(([url]) => url.endsWith("index.json"))?.[1]).toBe("no-store");
+  });
+
+  it("derives image credit from the image host", () => {
+    const base = { ...game, quotes: [], links: {} } as unknown as Game;
+    expect(imageCredit({ ...base, image_url: "https://www.netoff.co.jp/x.jpg", image_credit: null }))
+      .toBe("画像: ネットオフ");
+    expect(imageCredit({ ...base, image_url: "https://content.bookoff.co.jp/x.jpg", image_credit: null }))
+      .toBe("画像: ブックオフ宅配買取");
+    expect(imageCredit({ ...base, image_url: null, image_credit: null })).toBeNull();
   });
 });

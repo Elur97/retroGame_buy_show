@@ -439,6 +439,74 @@ def shard_slug(platform: str) -> str:
     return "other-" + hashlib.sha1(platform.encode()).hexdigest()[:6]
 
 
+# Mirrors the frontend isSoftware check: hardware/bundles never headline
+# the HUD or featured ranking, so they never enter the initial payload.
+_INITIAL_HARDWARE = re.compile(
+    r"本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d|CUH\d"
+    r"|\d+\s*(?:TB|GB|MB)(?![A-Za-z])|^Pro(?=[\s　0-9ァ-ヶー])"
+)
+REFERENCE_SITE_ID = "bookoff-takuhai"
+INITIAL_GAMES = 60
+
+
+def _best_store_price(game: dict) -> int:
+    prices = [
+        q["price_yen"] for q in game.get("quotes", []) if q["site_id"] != REFERENCE_SITE_ID
+    ]
+    return max(prices, default=-1)
+
+
+def slim_game(game: dict) -> dict:
+    """Drop fields the frontend can rebuild or does not need shipped.
+
+    - image_credit: derivable from the image URL host (11k copies).
+    - quote source_title: near-duplicate of the record title; shipping
+      16k copies cost ~25% of the gzipped dataset. The dialog shows the
+      condition and fetch date instead of quoting the listing title.
+    - takuhai quote condition: a fixed long string per reference quote,
+      rebuilt from site_id in the dialog.
+    """
+    game = {k: v for k, v in game.items() if k != "image_credit"}
+    if "quotes" in game:
+        quotes = []
+        for quote in game["quotes"]:
+            quote = {k: v for k, v in quote.items() if k != "source_title"}
+            if quote.get("site_id") == REFERENCE_SITE_ID:
+                quote.pop("condition", None)
+            quotes.append(quote)
+        game["quotes"] = quotes
+    return game
+
+
+def build_initial(payload: dict) -> dict:
+    """Lightweight first-paint payload (~25KB vs ~7.4MB of shards).
+
+    Top titles by best store price cover the HUD, featured cards and
+    the unfiltered first list page; whole-catalog counts and filter
+    options ride along so every number on screen is correct at once.
+    """
+    games = payload["games"]
+    platform_counts: dict[str, int] = defaultdict(int)
+    for game in games:
+        platform_counts[game["platform"]] += 1
+    years = [g["year"] for g in games if g.get("year")]
+    top = sorted(
+        (g for g in games if not _INITIAL_HARDWARE.search(g["title"])),
+        key=_best_store_price,
+        reverse=True,
+    )[:INITIAL_GAMES]
+    return {
+        "generated_at": payload["generated_at"],
+        "sites": payload["sites"],
+        "total": len(games),
+        "platform_counts": dict(platform_counts),
+        "makers": sorted({g["maker"] for g in games if g.get("maker")}),
+        "genres": sorted({g["genre"] for g in games if g.get("genre")}),
+        "year_range": [min(years), max(years)] if years else None,
+        "games": top,
+    }
+
+
 def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     out_dir = ROOT / "public" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -447,6 +515,12 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
         dataset.model_dump_json(exclude_defaults=True, exclude_none=True)
     )
     jsonschema.validate(payload, schema)
+    payload["games"] = [slim_game(game) for game in payload["games"]]
+
+    (out_dir / "initial.json").write_text(
+        json.dumps(build_initial(payload), ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
 
     by_platform: dict[str, list[dict]] = defaultdict(list)
     for game in payload["games"]:

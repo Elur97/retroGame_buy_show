@@ -75,7 +75,44 @@ export const datasetSchema = z.object({
 
 export type Game = z.infer<typeof gameSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
-export type Dataset = z.infer<typeof datasetSchema>;
+export type Site = z.infer<typeof siteSchema>;
+
+/**
+ * A dataset may be partial: the lightweight initial.json (top titles +
+ * whole-catalog metadata) renders first while the full shards stream in
+ * behind it. `complete: false` means search results are not final yet.
+ */
+export interface Dataset {
+  generated_at: string;
+  sites: Site[];
+  games: Game[];
+  complete?: boolean;
+  /** Whole-catalog facts, present on the partial initial dataset so the
+   *  HUD / platform shelf / filter options are correct from first paint. */
+  total?: number;
+  platformCounts?: Record<string, number>;
+  makers?: string[];
+  genres?: string[];
+  yearRange?: [number, number] | null;
+}
+
+/** Package-image credit is derivable from the image host, so the shipped
+ *  JSON omits the repeated credit string (11k copies) and we rebuild it. */
+const IMAGE_CREDITS: Record<string, string> = {
+  "www.netoff.co.jp": "画像: ネットオフ",
+  "content.bookoff.co.jp": "画像: ブックオフ宅配買取",
+  "www.bookoff.co.jp": "画像: ブックオフ公式リスト",
+};
+
+export function imageCredit(game: Game): string | null {
+  if (game.image_credit) return game.image_credit;
+  if (!game.image_url) return null;
+  try {
+    return IMAGE_CREDITS[new URL(game.image_url).hostname] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export const shardIndexSchema = z.object({
   generated_at: z.string(),
@@ -110,12 +147,21 @@ export function dedupeGames(games: Game[]): Game[] {
 }
 
 /** A stalled connection must not leave the loading screen up forever:
- *  every request gets an abort timeout, and the index is retried once. */
-async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+ *  every request gets an abort timeout, and the index is retried once.
+ *  Freshness vs speed: the tiny index/initial files are always fetched
+ *  with no-store so a reload sees the newest dataset, while the big
+ *  shards carry ?v=<generated_at> and may come from the HTTP cache —
+ *  a regenerated dataset has a new version, so cached shards can never
+ *  be stale prices, they are simply the same immutable bytes. */
+async function fetchWithTimeout(
+  url: string,
+  timeoutMs: number,
+  cache: RequestCache = "no-store",
+): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { cache: "no-store", signal: controller.signal });
+    return await fetch(url, { cache, signal: controller.signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("通信がタイムアウトしました。電波の良い場所でもう一度お試しください");
@@ -135,14 +181,57 @@ async function fetchIndex(url: string): Promise<Response> {
   }
 }
 
+const versioned = (url: string, version: string) =>
+  `${url}?v=${encodeURIComponent(version)}`;
+
+export const initialSchema = z.object({
+  generated_at: z.string(),
+  sites: z.array(siteSchema),
+  total: z.number().int().nonnegative().max(1_000_000),
+  platform_counts: z.record(z.string(), z.number().int().nonnegative()),
+  makers: z.array(z.string()).max(10_000),
+  genres: z.array(z.string()).max(10_000),
+  year_range: z.tuple([z.number().int(), z.number().int()]).nullable(),
+  // Top titles only; a bloated "initial" would defeat its purpose.
+  games: z.array(gameSchema).max(200),
+});
+
+/**
+ * First paint data: HUD top title, featured titles and the first list
+ * page (price-desc) plus whole-catalog counts/options, in ~25KB instead
+ * of waiting for all 30 shards (~7.4MB). Returns null when unavailable
+ * (older deploy) so the caller falls back to the full load alone.
+ */
+export async function loadInitial(): Promise<Dataset | null> {
+  try {
+    const response = await fetchIndex(`${import.meta.env.BASE_URL}data/initial.json`);
+    if (!response.ok) return null;
+    const initial = initialSchema.parse(await response.json());
+    return {
+      generated_at: initial.generated_at,
+      sites: initial.sites,
+      games: dedupeGames(initial.games),
+      complete: false,
+      total: initial.total,
+      platformCounts: initial.platform_counts,
+      makers: initial.makers,
+      genres: initial.genres,
+      yearRange: initial.year_range,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The dataset is sharded by platform (data/index.json + data/games-*.json)
  * so no single file is huge and shards download/cache in parallel.
  * Falls back to a monolithic games.json for older builds.
- * Every fetch uses cache:"no-store" so a reload always shows the
- * newest published dataset instead of a browser-cached copy.
- * onProgress reports settled shards so the loading screen can show
- * that loading is actually advancing on slow connections.
+ * The index is no-store (always the newest dataset); shards are
+ * version-keyed and cacheable, so repeat visits skip the ~7.4MB
+ * download while a regenerated dataset still appears on reload.
+ * onProgress reports settled shards so the UI can show that loading
+ * is actually advancing on slow connections.
  */
 export async function loadDataset(
   onProgress?: (loaded: number, total: number) => void,
@@ -157,7 +246,11 @@ export async function loadDataset(
     const settled = await Promise.allSettled(
       index.shards.map(async (shard) => {
         try {
-          const response = await fetchWithTimeout(`${base}${shard.file}`, 25_000);
+          const response = await fetchWithTimeout(
+            versioned(`${base}${shard.file}`, index.generated_at),
+            25_000,
+            "force-cache",
+          );
           if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
           return z.array(gameSchema).parse(await response.json());
         } finally {
@@ -174,12 +267,13 @@ export async function loadDataset(
       generated_at: index.generated_at,
       sites: index.sites,
       games: dedupeGames(shardGames.flat()),
+      complete: true,
     };
   }
   const response = await fetchWithTimeout(`${base}games.json`, 25_000);
   if (!response.ok) throw new Error(`games.json: HTTP ${response.status}`);
   const dataset = datasetSchema.parse(await response.json());
-  return { ...dataset, games: dedupeGames(dataset.games) };
+  return { ...dataset, games: dedupeGames(dataset.games), complete: true };
 }
 
 export type PriceHistory = Record<
@@ -209,9 +303,12 @@ export function parseHistory(value: unknown): PriceHistory {
   return result;
 }
 
-export async function loadHistory(): Promise<PriceHistory> {
+export async function loadHistory(version?: string): Promise<PriceHistory> {
   try {
-    const response = await fetchWithTimeout(`${import.meta.env.BASE_URL}data/history.json`, 15_000);
+    const url = `${import.meta.env.BASE_URL}data/history.json`;
+    const response = version
+      ? await fetchWithTimeout(versioned(url, version), 15_000, "force-cache")
+      : await fetchWithTimeout(url, 15_000);
     if (!response.ok) return {};
     return parseHistory(await response.json());
   } catch {

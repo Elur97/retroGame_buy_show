@@ -200,3 +200,40 @@ def test_parse_bookoff_takuhai() -> None:
     assert listings[0].price_yen == 4000
     assert listings[0].platform_hint == "Switch 2"
     assert listings[0].release_year == 2026
+
+
+def test_slim_game_and_initial_payload() -> None:
+    from kaitori_pipeline.build import build_initial, slim_game
+
+    game = {
+        "id": "g-1", "title": "テスト", "platform": "FC", "year": 1990,
+        "maker": "任天堂", "genre": "RPG",
+        "image_url": "https://www.netoff.co.jp/x.jpg",
+        "image_credit": "画像: ネットオフ",
+        "quotes": [
+            {"site_id": "netoff", "price_yen": 1000, "source_title": "FC テスト",
+             "source_url": "https://www.netoff.co.jp/x"},
+            {"site_id": "bookoff-takuhai", "price_yen": 900,
+             "condition": "参考価格（宅配買取・店舗価格とは別）",
+             "source_url": "https://sell.bookoff.co.jp/x"},
+        ],
+    }
+    hardware = {
+        "id": "g-2", "title": "PS5 本体 1TB", "platform": "PS5",
+        "quotes": [{"site_id": "netoff", "price_yen": 99999,
+                    "source_url": "https://www.netoff.co.jp/y"}],
+    }
+    slim = slim_game(game)
+    assert "image_credit" not in slim
+    assert all("source_title" not in q for q in slim["quotes"])
+    assert "condition" not in slim["quotes"][1]
+
+    initial = build_initial({
+        "generated_at": "2026-12-31T00:00:00Z", "sites": [],
+        "games": [slim, slim_game(hardware)],
+    })
+    assert initial["total"] == 2
+    assert initial["platform_counts"] == {"FC": 1, "PS5": 1}
+    assert initial["year_range"] == [1990, 1990]
+    # Hardware never headlines the first paint, however expensive.
+    assert [g["id"] for g in initial["games"]] == ["g-1"]

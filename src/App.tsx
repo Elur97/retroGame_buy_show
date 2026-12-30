@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { loadDataset, loadHistory, type Dataset, type Game } from "./lib/data";
+import { imageCredit, loadDataset, loadHistory, loadInitial, type Dataset, type Game } from "./lib/data";
 import {
   applyFilters,
   bestPrice,
@@ -348,6 +348,8 @@ export default function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
   const [error, setError] = useState<string | null>(null);
+  // Full-load failure after the initial paint: keep the page, show a banner.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loadProgress, setLoadProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [slowLoad, setSlowLoad] = useState(false);
@@ -372,18 +374,37 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setError(null);
+    setLoadError(null);
     setLoadProgress(null);
     setSlowLoad(false);
     const slowTimer = setTimeout(() => { if (!cancelled) setSlowLoad(true); }, 8_000);
+    // Progressive first paint: the ~25KB initial dataset (top titles +
+    // whole-catalog counts) renders immediately; the full 30 shards
+    // stream in behind it and swap in when ready. Search stays disabled
+    // until then so nobody filters a partial catalog unknowingly.
+    loadInitial().then((initial) => {
+      if (cancelled || !initial) return;
+      setDataset((prev) => (prev?.complete ? prev : initial));
+    });
     loadDataset((loaded, total) => { if (!cancelled) setLoadProgress({ loaded, total }); })
       .then((data) => {
         if (cancelled) return;
         setDataset(data);
+        setLoadError(null);
         // History is only needed inside the detail dialog; fetching its
         // ~1MB up front would compete with the dataset on slow links.
-        loadHistory().then((historyData) => { if (!cancelled) setHistory(historyData); });
+        loadHistory(data.generated_at).then((historyData) => { if (!cancelled) setHistory(historyData); });
       })
-      .catch((e: Error) => { if (!cancelled) setError(e.message); })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        // Already painted from initial data: keep it and offer a retry
+        // in the banner instead of blanking the page.
+        setDataset((prev) => {
+          if (prev) setLoadError(e.message);
+          else setError(e.message);
+          return prev;
+        });
+      })
       .finally(() => clearTimeout(slowTimer));
     return () => { cancelled = true; clearTimeout(slowTimer); };
   }, [loadAttempt]);
@@ -475,6 +496,8 @@ export default function App() {
   }, []);
 
   const games = dataset?.games ?? [];
+  const isComplete = dataset?.complete !== false;
+  const totalCount = dataset?.total ?? games.length;
   const filtered = useMemo(() => applyFilters(games, filters, favorites), [games, filters, favorites]);
 
   // If the list shrinks under the current page (e.g. un-favoriting while
@@ -483,7 +506,15 @@ export default function App() {
     const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     if (page > pageCount) setPage(pageCount);
   }, [filtered.length, page]);
-  const platforms = useMemo(() => sortPlatforms([...new Set(games.map((g) => g.platform))]), [games]);
+  const platforms = useMemo(
+    () =>
+      sortPlatforms(
+        dataset?.platformCounts
+          ? Object.keys(dataset.platformCounts)
+          : [...new Set(games.map((g) => g.platform))],
+      ),
+    [dataset, games],
+  );
   const hud = useMemo(() => hudInsights(games), [games]);
   const sellGames = useMemo(() => games.filter((g) => sellList.has(g.id)), [games, sellList]);
   const sellTotals = useMemo(
@@ -504,18 +535,23 @@ export default function App() {
       .slice(0, 8);
   }, [games, draft.query, normalizedTitles]);
   const makers = useMemo(
-    () => [...new Set(games.map((g) => g.maker).filter((m): m is string => Boolean(m)))].sort(),
-    [games],
+    () =>
+      dataset?.makers ??
+      [...new Set(games.map((g) => g.maker).filter((m): m is string => Boolean(m)))].sort(),
+    [dataset, games],
   );
   const genres = useMemo(
-    () => [...new Set(games.map((g) => g.genre).filter((g): g is string => Boolean(g)))].sort(),
-    [games],
+    () =>
+      dataset?.genres ??
+      [...new Set(games.map((g) => g.genre).filter((g): g is string => Boolean(g)))].sort(),
+    [dataset, games],
   );
   const platformCounts = useMemo(() => {
+    if (dataset?.platformCounts) return new Map(Object.entries(dataset.platformCounts));
     const counts = new Map<string, number>();
     for (const game of games) counts.set(game.platform, (counts.get(game.platform) ?? 0) + 1);
     return counts;
-  }, [games]);
+  }, [dataset, games]);
   const featured = useMemo(
     () =>
       games
@@ -527,6 +563,8 @@ export default function App() {
     [games],
   );
   const years = games.map((g) => g.year).filter((y): y is number => y !== null);
+  const yearRange =
+    dataset?.yearRange ?? (years.length ? [Math.min(...years), Math.max(...years)] : null);
 
   // A crafted/shared URL naming a platform/maker/genre/site that does not
   // exist would show "すべて" in the select while filtering to zero.
@@ -638,6 +676,27 @@ export default function App() {
         </div>
       </header>
 
+      {!isComplete && (
+        <p className="loading-banner" role="status" aria-live="polite">
+          {loadError ? (
+            <>
+              残りのデータを読み込めませんでした: {loadError}{" "}
+              <button type="button" className="chip small" onClick={() => setLoadAttempt((n) => n + 1)}>
+                もう一度読み込む
+              </button>
+            </>
+          ) : (
+            <>
+              残りのデータを読み込んでいます
+              {loadProgress && loadProgress.total > 0
+                ? `（${loadProgress.loaded} / ${loadProgress.total}）`
+                : ""}
+              …検索は読み込み完了後に使えます
+            </>
+          )}
+        </p>
+      )}
+
       <section className="stats" aria-label="今の買取情報">
         <button type="button" className="stat stat-button" disabled={!hud.top}
           onClick={() => hud.top && openDetail(hud.top)}>
@@ -651,7 +710,7 @@ export default function App() {
         <div className="stat">
           <span className="stat-text">
             <span className="stat-label">扱っている件数</span>
-            <strong className="stat-count">{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
+            <strong className="stat-count">{totalCount.toLocaleString("ja-JP")}<small>件</small></strong>
             <span className="stat-sub">レトロ作品から最新作品まで</span>
           </span>
         </div>
@@ -662,17 +721,17 @@ export default function App() {
         <h2 className="band-heading">取り扱い機種</h2>
         <div className="platform-grid">
           <button type="button" className="platform-tile" aria-pressed={filters.platform === ""}
-            onClick={() => applyPlatform("")}>
+            disabled={!isComplete} onClick={() => applyPlatform("")}>
             <span className="cart-grip" aria-hidden="true" />
             <span className="cart-label">
               <span className="platform-tile-name">すべて</span>
-              <span className="platform-tile-count">{games.length.toLocaleString("ja-JP")}件</span>
+              <span className="platform-tile-count">{totalCount.toLocaleString("ja-JP")}件</span>
             </span>
           </button>
           {platforms.map((platform) => (
             <button key={platform} type="button" className="platform-tile"
               style={{ "--platform": platformColor(platform) } as CSSProperties}
-              aria-pressed={filters.platform === platform}
+              aria-pressed={filters.platform === platform} disabled={!isComplete}
               onClick={() => applyPlatform(filters.platform === platform ? "" : platform)}>
               <span className="cart-grip" aria-hidden="true" />
               <span className="cart-label">
@@ -791,7 +850,7 @@ export default function App() {
           </select>
         </label>
         <label>
-          <span>発売年{years.length ? `（${Math.min(...years)}–${Math.max(...years)}）` : ""}</span>
+          <span>発売年{yearRange ? `（${yearRange[0]}–${yearRange[1]}）` : ""}</span>
           <span className="range">
             <input type="text" inputMode="numeric" pattern="[0-9]*"
               placeholder="1995年から" aria-label="発売年（から）" value={draft.yearFrom}
@@ -848,7 +907,7 @@ export default function App() {
           )}
         </div>
         <div className="filter-search-row">
-          <button type="submit" className="chip search-submit" aria-pressed={hasPendingChanges}>
+          <button type="submit" className="chip search-submit" aria-pressed={hasPendingChanges} disabled={!isComplete}>
             検索する
           </button>
           {hasPendingChanges && (
@@ -899,18 +958,35 @@ export default function App() {
             </button>
           </nav>
         );
+        // While shards stream in, the initial top titles are only the
+        // unfiltered first page: show them as such, and never present a
+        // partial filtered result (or a phantom 0件) as final.
+        const partialDefault = !isComplete && filtersToSearchParams(filters).toString() === "";
+        const partialFiltered = !isComplete && !partialDefault;
         return (
           <>
             <p className="count" id="results">
-              {filtered.length.toLocaleString("ja-JP")}件中 {from.toLocaleString("ja-JP")}–{to.toLocaleString("ja-JP")}件を表示
-              （{current} / {pageCount}ページ・{{
-                "price-desc": "価格が高い順", "price-asc": "価格が安い順",
-                "year-desc": "発売年が新しい順", "year-asc": "発売年が古い順", title: "名前順",
-              }[filters.sort]}）
+              {partialFiltered ? (
+                <>データを読み込んでいます…完了後に絞り込み結果を表示します</>
+              ) : partialDefault ? (
+                <>
+                  {totalCount.toLocaleString("ja-JP")}件中 上位{Math.min(PAGE_SIZE, filtered.length)}件を表示
+                  （残りを読み込み中・価格が高い順）
+                </>
+              ) : (
+                <>
+                  {filtered.length.toLocaleString("ja-JP")}件中 {from.toLocaleString("ja-JP")}–{to.toLocaleString("ja-JP")}件を表示
+                  （{current} / {pageCount}ページ・{{
+                    "price-desc": "価格が高い順", "price-asc": "価格が安い順",
+                    "year-desc": "発売年が新しい順", "year-asc": "発売年が古い順", title: "名前順",
+                  }[filters.sort]}）
+                </>
+              )}
             </p>
-            {pageCount > 1 && pager}
+            {isComplete && pageCount > 1 && pager}
+            {!partialFiltered && (
             <ul className="game-list">
-              {filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((game) => (
+              {(partialDefault ? filtered.slice(0, PAGE_SIZE) : filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)).map((game) => (
 
           <li key={game.id} className="game-row" style={{ "--platform": platformColor(game.platform) } as CSSProperties}>
             <button type="button" className="game-main" onClick={() => openDetail(game)}>
@@ -949,11 +1025,12 @@ export default function App() {
           </li>
               ))}
             </ul>
-            {pageCount > 1 && pager}
+            )}
+            {isComplete && pageCount > 1 && pager}
           </>
         );
       })()}
-      {filtered.length === 0 && (
+      {isComplete && filtered.length === 0 && (
         <div className="empty-results" role="status">
           <p>条件に合うタイトルがありませんでした。</p>
           <p className="empty-results-note">条件をゆるめるか、リセットして最初から探してみてください。</p>
@@ -969,7 +1046,7 @@ export default function App() {
         <a href="#search">検索</a>
         <a href="#platforms">機種</a>
         <a href="#featured">特選</a>
-        <button type="button" onClick={() => {
+        <button type="button" disabled={!isComplete} onClick={() => {
           setFilters((prev) => ({ ...prev, onlyFavorites: true }));
           setDraft((prev) => ({ ...prev, onlyFavorites: true }));
           setPage(1);
@@ -1049,7 +1126,7 @@ export default function App() {
               <div>
                 <h2>{selected.title}</h2>
                 <p>{[selected.platform, selected.year ? `${selected.year}年` : null, selected.maker, selected.genre].filter(Boolean).join(" / ")}</p>
-                {selected.image_credit && <p className="credit">{selected.image_credit}</p>}
+                {imageCredit(selected) && <p className="credit">{imageCredit(selected)}</p>}
                 {selected.image_url?.match(/(\d{13})\./)?.[1] && (
                   <p className="credit">JANコード: {selected.image_url.match(/(\d{13})\./)?.[1]}</p>
                 )}
@@ -1059,7 +1136,9 @@ export default function App() {
             <PriceBars game={selected} />
             {selected.quotes.map((quote) => (
               <p key={quote.site_id} className="quote-note">
-                {quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}: 「{quote.source_title ?? selected.title}」{quote.condition ?? "通常版・完品想定"}、取得 {dateLabel(quote.fetched_at ?? dataset.generated_at)}
+                {quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}
+                {quote.source_title ? `: 「${quote.source_title}」` : ""}{" "}
+                {quote.condition ?? (quote.site_id === REFERENCE_SITE_ID ? "参考価格（宅配買取・店舗価格とは別）" : "通常版・完品想定")}、取得 {dateLabel(quote.fetched_at ?? dataset.generated_at)}
               </p>
             ))}
             {(history[selected.id]?.length ?? 0) > 1 && (

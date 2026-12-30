@@ -110,6 +110,18 @@ h2 { font-size: 21px; font-weight: 900; margin: 40px 0 14px; }
 .chip[aria-pressed="true"] { background: var(--orange); color: #191423; }
 .chip[aria-pressed="true"]::before { content: "▶ "; }
 .chip.small { font-size: 12px; padding: 3px 12px; }
+.chip:disabled, .platform-tile:disabled, .bottom-nav button:disabled {
+  opacity: 0.5; cursor: default; box-shadow: none; transform: none;
+}
+/* Shown only while the full dataset streams in behind the first paint. */
+.loading-banner {
+  margin: 14px 0 0; padding: 10px 14px;
+  border: 3px solid var(--ink); background: var(--window);
+  box-shadow: var(--shadow-sm);
+  font-size: 13px; font-weight: 800; line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.loading-banner .chip { margin-left: 8px; }
 .chip:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, button:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 2px;
 }
