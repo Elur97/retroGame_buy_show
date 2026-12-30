@@ -117,7 +117,7 @@ function PriceBars({ game }: { game: Game }) {
  */
 function LoadingScreen() {
   return (
-    <main className="loading-screen" role="status" aria-live="polite" aria-label="ページをリロードしています">
+    <div className="loading-screen" role="status" aria-live="polite" aria-label="ページをリロードしています">
       <p className="loading-caption">ページをリロードしています</p>
       <svg className="loading-hedgehog" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
         {/* speed lines trailing behind the spin */}
@@ -159,7 +159,7 @@ function LoadingScreen() {
           <path d="M206 128 A72 72 0 0 1 140 162" />
         </g>
       </svg>
-    </main>
+    </div>
   );
 }
 
@@ -264,7 +264,25 @@ export default function App() {
   };
 
   if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
-  if (!dataset) return <LoadingScreen />;
+  if (!dataset) {
+    // Keep the page shell in place and lay a translucent overlay on top,
+    // instead of swapping to a separate loading screen.
+    return (
+      <main className="wrap" aria-busy="true">
+        <header className="site-header">
+          <div>
+            <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
+            <div className="platform-stripe" aria-hidden="true">
+              {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
+                <span key={name} style={{ background: color }} title={name} />
+              ))}
+            </div>
+          </div>
+        </header>
+        <LoadingScreen />
+      </main>
+    );
+  }
 
 
   return (
