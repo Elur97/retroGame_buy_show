@@ -420,7 +420,15 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     # one-point history for tens of thousands of records helps nobody.
     history = {}
     for game in dataset.games:
-        points = store.history(game.id)
+        # Collapse consecutive repeats (same site + price) so re-running the
+        # build does not bloat history.json with identical points.
+        points = []
+        last_price_by_site: dict[str, int] = {}
+        for point in store.history(game.id):
+            if last_price_by_site.get(point["site_id"]) == point["price_yen"]:
+                continue
+            last_price_by_site[point["site_id"]] = point["price_yen"]
+            points.append(point)
         if len(points) >= 2:
             history[game.id] = points
     (out_dir / "history.json").write_text(
