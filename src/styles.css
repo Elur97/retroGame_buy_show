@@ -250,6 +250,13 @@ input::placeholder { color: var(--muted); }
   font-weight: 700; font-size: 16px; margin: 28px 0 12px;
 }
 .count::before { content: "▶ "; color: var(--orange-dark); }
+#results { scroll-margin-top: 16px; }
+.empty-results {
+  background: var(--window); border: 3px solid var(--ink); box-shadow: var(--shadow);
+  padding: 28px 24px; margin: 12px 0 28px; text-align: center;
+  font-weight: 800; font-size: 17px;
+}
+.empty-results-note { color: var(--muted); font-size: 14px; margin: 8px 0 18px; }
 
 /* ---------- game list: shop inventory ---------- */
 .game-list {

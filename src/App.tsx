@@ -9,13 +9,13 @@ import {
   MAX_QUERY_LENGTH,
   filtersFromSearchParams,
   filtersToSearchParams,
-  normalizeFilters,
   type Filters,
 } from "./lib/filter";
 import { parseStoredStringArray, safeStorageGet, safeStorageSet } from "./lib/storage";
 import { normalizeSearch } from "./lib/filter";
 import { hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
 import { pagerSlots } from "./lib/pager";
+import { digitsOnly, draftToFilters, toDraft, type DraftFilters } from "./lib/draft";
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) => {
@@ -65,45 +65,6 @@ function useLocalStorageSet(key: string): [Set<string>, (id: string) => void, ()
     });
   const clear = () => { setSet(new Set()); safeStorageSet(key, "[]"); };
   return [set, toggle, clear];
-}
-
-/** Filter form state: numeric fields stay strings while typing so partial
- *  input ("199") is representable and validated on search. */
-interface DraftFilters extends Omit<Filters, "yearFrom" | "yearTo" | "priceMin" | "priceMax"> {
-  yearFrom: string;
-  yearTo: string;
-  priceMin: string;
-  priceMax: string;
-}
-
-const toDraft = (filters: Filters): DraftFilters => ({
-  ...filters,
-  yearFrom: filters.yearFrom?.toString() ?? "",
-  yearTo: filters.yearTo?.toString() ?? "",
-  priceMin: filters.priceMin?.toString() ?? "",
-  priceMax: filters.priceMax?.toString() ?? "",
-});
-
-/** Digits only, capped length: 発売年 is 4 digits, price is 8 digits. */
-const digitsOnly = (value: string, maxLength: number) =>
-  value.replace(/[^0-9]/g, "").slice(0, maxLength);
-
-function draftToFilters(draft: DraftFilters): { filters: Filters } | { error: string } {
-  for (const [label, value] of [["発売年（から）", draft.yearFrom], ["発売年（まで）", draft.yearTo]] as const) {
-    if (value !== "" && value.length !== 4) {
-      return { error: `${label}は4桁の年で入力してください（例: 1995）` };
-    }
-  }
-  const num = (value: string) => (value === "" ? null : Number(value));
-  return {
-    filters: normalizeFilters({
-      ...draft,
-      yearFrom: num(draft.yearFrom),
-      yearTo: num(draft.yearTo),
-      priceMin: num(draft.priceMin),
-      priceMax: num(draft.priceMax),
-    }),
-  };
 }
 
 /** Package-art placeholder drawn with CSS when no licensed image is available. */
@@ -405,6 +366,11 @@ export default function App() {
     setFilters(result.filters);
     setDraft(toDraft(result.filters)); // reflect swapped/clamped ranges
     setPage(1);
+    // Bring the result list into view: on mobile the form is tall, so
+    // without this a successful search looks like nothing happened.
+    requestAnimationFrame(() => {
+      document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const resetFilters = () => {
@@ -947,7 +913,13 @@ export default function App() {
           </>
         );
       })()}
-      {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
+      {filtered.length === 0 && (
+        <div className="empty-results" role="status">
+          <p>条件に合うタイトルがありませんでした。</p>
+          <p className="empty-results-note">条件をゆるめるか、リセットして最初から探してみてください。</p>
+          <button type="button" className="chip" onClick={resetFilters}>条件をリセットする</button>
+        </div>
+      )}
 
       {!selected && (
       <button type="button" className="back-to-top" aria-label="トップへ戻る"
