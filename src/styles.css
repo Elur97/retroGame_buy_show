@@ -541,3 +541,10 @@ input::placeholder { color: var(--muted); }
   .back-to-top { bottom: 76px; right: 12px; width: 48px; height: 48px; }
   .pager .chip { padding: 8px 12px; }
 }
+
+/* Dialog close button lives in its own corner: reserve title space for it. */
+.dialog-head { padding-right: 104px; }
+.dialog h2 { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .dialog-head { padding-right: 88px; }
+}
