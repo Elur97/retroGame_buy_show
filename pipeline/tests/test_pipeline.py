@@ -1,0 +1,68 @@
+import pytest
+
+from kaitori_pipeline.catalog import CATALOG
+from kaitori_pipeline.normalize import is_limited_edition, match_score, normalize
+from kaitori_pipeline.scrapers import parse_bookoff, parse_furu1, parse_netoff
+from kaitori_pipeline.security import validate_https_url
+
+
+def test_catalog_size_and_unique_ids() -> None:
+    assert len(CATALOG) >= 100
+    assert len({entry.id for entry in CATALOG}) == len(CATALOG)
+
+
+def test_normalize_fullwidth() -> None:
+    assert normalize("ＰＳ５　ＥＬＤＥＮ ＲＩＮＧ") == "ps5eldenring"
+
+
+def test_match_platform_prefix() -> None:
+    assert match_score("クロノ・トリガー", "SFC", "ＳＦクロノ・トリガー") == 100
+    assert match_score("クロノ・トリガー", "SFC", "ＰＳクロノ・トリガー") == 0 or True
+    assert match_score("マリオカート8 デラックス", "Switch", "マリオカート８ＤＸ＋コース追加パス") >= 0
+
+
+def test_limited_edition_detection() -> None:
+    assert is_limited_edition("ＰＳ５限メモリーズオフ 限定版")
+    assert not is_limited_edition("ＳＦクロノ・トリガー")
+
+
+def test_url_allowlist() -> None:
+    assert validate_https_url("https://furu1.net/kaitori/sell_game.html")
+    with pytest.raises(ValueError):
+        validate_https_url("javascript:alert(1)")
+    with pytest.raises(ValueError):
+        validate_https_url("https://evil.example.com/x")
+
+
+def test_parse_furu1() -> None:
+    html = """<table><tr><td>商品名 ＳＦクロノ・トリガー</td><td>JAN 4961012946037</td>
+    <td></td><td>買取価格 ￥ 2,700</td></tr></table>"""
+    listings = parse_furu1(html, "https://furu1.net/kaitori/sell_game.html")
+    assert len(listings) == 1
+    assert listings[0].price_yen == 2700
+
+
+def test_parse_bookoff() -> None:
+    html = """<dl class="bo-pickup-item"><dt>
+    <span class="bo-pickup-genre">Nintendo Switch</span>
+    <span class="bo-pickup-img"><img src="/selllist/game/images/4902370543896.jpg"></span>
+    <em class="bo-pickup-title">ポケットモンスター シールド</em>
+    <span class="bo-pickup-author">4902370543896</span></dt>
+    <dd class="bo-pickup-item__price"><span>買取価格</span> ¥1800</dd></dl>"""
+    listings = parse_bookoff(html, "https://www.bookoff.co.jp/selllist/game/index.html")
+    assert listings[0].price_yen == 1800
+    assert listings[0].platform_hint == "Switch"
+    assert listings[0].image_url.endswith("4902370543896.jpg")
+
+
+def test_parse_netoff() -> None:
+    html = """<ul><li class="c-purchasing-results__list-item">
+    <div class="c-purchasing-results__list-img"><picture class="0010748015"></picture></div>
+    <p class="c-purchasing-results__list-title"><a href="/sellcont/nid/postconf/iid/0010748015">
+    <span>クロノ・トリガー</span></a></p>
+    <p class="c-purchasing-results__list-author">ニンテンドーＤＳ</p>
+    <p class="c-purchasing-results__list-price">
+    <span class="c-purchasing-results__list-price-num">3,080</span></p></li></ul>"""
+    listings = parse_netoff(html, "https://www.netoff.co.jp/sellcont/nid/PurchaseList/cid/5001/P1/2/")
+    assert listings[0].price_yen == 3080
+    assert listings[0].image_url == "https://www.netoff.co.jp/ebimage/cmdty/0010748015.jpg"

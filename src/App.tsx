@@ -1,0 +1,392 @@
+import { useEffect, useMemo, useState } from "react";
+import { loadDataset, loadHistory, type Dataset, type Game } from "./lib/data";
+import {
+  applyFilters,
+  bestPrice,
+  DEFAULT_FILTERS,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  toCsv,
+  type Filters,
+} from "./lib/filter";
+
+const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
+const dateLabel = (iso: string) =>
+  new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+
+function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
+  const [set, setSet] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (id: string) =>
+    setSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      localStorage.setItem(key, JSON.stringify([...next]));
+      return next;
+    });
+  return [set, toggle];
+}
+
+/** Package-art placeholder drawn with CSS when no licensed image is available. */
+function PackageArt({ game }: { game: Game }) {
+  const [failed, setFailed] = useState(false);
+  if (game.image_url && !failed) {
+    return (
+      <img
+        className="package-img"
+        src={game.image_url}
+        alt={`${game.title} パッケージ`}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+  return (
+    <div className="package-placeholder" aria-label={`${game.title} パッケージ画像なし`}>
+      <span className="package-platform">{game.platform}</span>
+      <span className="package-title">{game.title}</span>
+      <span className="package-year">{game.year}</span>
+    </div>
+  );
+}
+
+function PriceBars({ game }: { game: Game }) {
+  const best = bestPrice(game);
+  if (best === null) return <p className="unpriced">価格未取得（各サイトのリンクから確認）</p>;
+  return (
+    <ul className="price-bars">
+      {game.quotes.map((quote) => (
+        <li key={quote.site_id} className={quote.price_yen === best ? "best" : ""}>
+          <span className="site-name">{quote.site_name}</span>
+          <span className="bar-track">
+            <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / best) * 100)}%` }} />
+          </span>
+          <a href={quote.source_url} target="_blank" rel="noopener noreferrer">
+            {yen(quote.price_yen)}
+          </a>
+          {quote.price_yen === best && game.quotes.length > 1 && <span className="best-badge">最高</span>}
+          {game.quotes.length > 1 && quote.price_yen < best && (
+            <span className="diff">-{yen(best - quote.price_yen)}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function App() {
+  const [dataset, setDataset] = useState<Dataset | null>(null);
+  const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [filters, setFilters] = useState<Filters>(() =>
+    filtersFromSearchParams(new URLSearchParams(window.location.search)),
+  );
+  const [selected, setSelected] = useState<Game | null>(null);
+  const [favorites, toggleFavorite] = useLocalStorageSet("kaitori-favorites");
+  const [recent, setRecent] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("kaitori-recent") ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+  const [dark, setDark] = useState(() => localStorage.getItem("kaitori-theme") === "dark");
+
+  useEffect(() => {
+    loadDataset().then(setDataset).catch((e: Error) => setError(e.message));
+    loadHistory().then(setHistory);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("kaitori-theme", dark ? "dark" : "light");
+  }, [dark]);
+
+  useEffect(() => {
+    const params = filtersToSearchParams(filters);
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+  }, [filters]);
+
+  const games = dataset?.games ?? [];
+  const filtered = useMemo(() => applyFilters(games, filters, favorites), [games, filters, favorites]);
+  const platforms = useMemo(() => [...new Set(games.map((g) => g.platform))], [games]);
+  const makers = useMemo(() => [...new Set(games.map((g) => g.maker))].sort(), [games]);
+  const genres = useMemo(() => [...new Set(games.map((g) => g.genre))].sort(), [games]);
+  const years = games.map((g) => g.year);
+  const stats = useMemo(() => {
+    const byPlatform = new Map<string, number[]>();
+    for (const game of games) {
+      const best = bestPrice(game);
+      if (best !== null) byPlatform.set(game.platform, [...(byPlatform.get(game.platform) ?? []), best]);
+    }
+    return [...byPlatform.entries()]
+      .map(([platform, prices]) => ({
+        platform,
+        count: prices.length,
+        avg: Math.round(prices.reduce((a, b) => a + b, 0) / prices.length),
+        max: Math.max(...prices),
+      }))
+      .sort((a, b) => b.avg - a.avg);
+  }, [games]);
+
+  const openDetail = (game: Game) => {
+    setSelected(game);
+    setRecent((prev) => {
+      const next = [game.id, ...prev.filter((id) => id !== game.id)].slice(0, 8);
+      localStorage.setItem("kaitori-recent", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const download = (name: string, content: string, type: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = name;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
+  if (!dataset) return <main className="wrap"><p>読み込み中…</p></main>;
+
+  const pricedCount = games.filter((g) => g.quotes.length > 0).length;
+
+  return (
+    <main className="wrap">
+      <header className="site-header">
+        <div>
+          <h1>ゲーム買取価格くらべ</h1>
+          <p className="lede">
+            レトロから現行まで{games.length}タイトル。ふるいち・ブックオフ・ネットオフの公開買取価格を
+            スクレイピングして比較します（取得: {dateLabel(dataset.generated_at)}）。
+            価格は取得時点の参考値で、状態や在庫で変動します。最新価格は各サイトで確認してください。
+          </p>
+        </div>
+        <button type="button" className="chip" onClick={() => setDark(!dark)} aria-pressed={dark}>
+          {dark ? "ライト" : "ダーク"}
+        </button>
+      </header>
+
+      <section className="stats" aria-label="統計">
+        <div><strong>{games.length}</strong><span>収録タイトル</span></div>
+        <div><strong>{pricedCount}</strong><span>価格取得済み</span></div>
+        <div><strong>{games.reduce((n, g) => n + g.quotes.length, 0)}</strong><span>価格データ件数</span></div>
+        <div><strong>{platforms.length}</strong><span>機種</span></div>
+      </section>
+
+      <section className="filters" aria-label="絞り込み">
+        <label className="search">
+          <span>名前で検索（かな・英字ゆらぎ対応）</span>
+          <input
+            type="search"
+            value={filters.query}
+            placeholder="例: クロノ / pokemon / ぽけもん"
+            onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>機種</span>
+          <select value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
+            <option value="">すべて</option>
+            {platforms.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>メーカー</span>
+          <select value={filters.maker} onChange={(e) => setFilters({ ...filters, maker: e.target.value })}>
+            <option value="">すべて</option>
+            {makers.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>ジャンル</span>
+          <select value={filters.genre} onChange={(e) => setFilters({ ...filters, genre: e.target.value })}>
+            <option value="">すべて</option>
+            {genres.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>買取サイト</span>
+          <select value={filters.site} onChange={(e) => setFilters({ ...filters, site: e.target.value })}>
+            <option value="">すべて</option>
+            {dataset.sites.filter((s) => s.kind === "scraped").map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>発売年（{Math.min(...years)}–{Math.max(...years)}）</span>
+          <span className="range">
+            <input type="number" placeholder="から" value={filters.yearFrom ?? ""}
+              onChange={(e) => setFilters({ ...filters, yearFrom: e.target.value ? Number(e.target.value) : null })} />
+            <input type="number" placeholder="まで" value={filters.yearTo ?? ""}
+              onChange={(e) => setFilters({ ...filters, yearTo: e.target.value ? Number(e.target.value) : null })} />
+          </span>
+        </label>
+        <label>
+          <span>最高買取価格（円）</span>
+          <span className="range">
+            <input type="number" placeholder="下限" value={filters.priceMin ?? ""}
+              onChange={(e) => setFilters({ ...filters, priceMin: e.target.value ? Number(e.target.value) : null })} />
+            <input type="number" placeholder="上限" value={filters.priceMax ?? ""}
+              onChange={(e) => setFilters({ ...filters, priceMax: e.target.value ? Number(e.target.value) : null })} />
+          </span>
+        </label>
+        <label>
+          <span>並び替え</span>
+          <select value={filters.sort} onChange={(e) => setFilters({ ...filters, sort: e.target.value as Filters["sort"] })}>
+            <option value="price-desc">価格が高い順</option>
+            <option value="price-asc">価格が安い順</option>
+            <option value="year-desc">発売年が新しい順</option>
+            <option value="year-asc">発売年が古い順</option>
+            <option value="title">名前順</option>
+          </select>
+        </label>
+        <div className="filter-actions">
+          <button type="button" className="chip" aria-pressed={filters.onlyPriced}
+            onClick={() => setFilters({ ...filters, onlyPriced: !filters.onlyPriced })}>価格ありのみ</button>
+          <button type="button" className="chip" aria-pressed={filters.onlyFavorites}
+            onClick={() => setFilters({ ...filters, onlyFavorites: !filters.onlyFavorites })}>お気に入りのみ</button>
+          <button type="button" className="chip" onClick={() => setFilters(DEFAULT_FILTERS)}>リセット</button>
+          <button type="button" className="chip"
+            onClick={() => download("kaitori.csv", toCsv(filtered), "text/csv")}>CSV出力</button>
+          <button type="button" className="chip"
+            onClick={() => download("kaitori.json", JSON.stringify(filtered, null, 1), "application/json")}>JSON出力</button>
+          <button type="button" className="chip"
+            onClick={() => navigator.clipboard?.writeText(window.location.href)}>共有URLをコピー</button>
+        </div>
+      </section>
+
+      {recent.length > 0 && (
+        <p className="recent">
+          最近見た:{" "}
+          {recent.map((id) => games.find((g) => g.id === id)).filter(Boolean).map((game) => (
+            <button key={game!.id} type="button" className="chip small" onClick={() => openDetail(game!)}>
+              {game!.title}
+            </button>
+          ))}
+        </p>
+      )}
+
+      <p className="count">{filtered.length}件を表示中</p>
+      <ul className="game-list">
+        {filtered.map((game) => (
+          <li key={game.id} className="game-row">
+            <button type="button" className="game-main" onClick={() => openDetail(game)}>
+              <PackageArt game={game} />
+              <span className="game-meta">
+                <span className="game-title">{game.title}</span>
+                <span className="game-sub">
+                  {game.platform} / {game.year}年 / {game.maker} / {game.genre}
+                </span>
+              </span>
+            </button>
+            <div className="game-prices">
+              <PriceBars game={game} />
+              <button
+                type="button"
+                className="chip small"
+                aria-pressed={favorites.has(game.id)}
+                aria-label={`${game.title}をお気に入り${favorites.has(game.id) ? "から外す" : "に追加"}`}
+                onClick={() => toggleFavorite(game.id)}
+              >
+                {favorites.has(game.id) ? "★ お気に入り" : "☆ お気に入り"}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
+
+      <section className="dashboard" aria-label="機種別統計">
+        <h2>機種別の買取価格（最高価格ベース）</h2>
+        <table>
+          <thead><tr><th>機種</th><th>価格取得タイトル数</th><th>平均</th><th>最高</th></tr></thead>
+          <tbody>
+            {stats.map((row) => (
+              <tr key={row.platform}>
+                <td>{row.platform}</td><td>{row.count}</td><td>{yen(row.avg)}</td><td>{yen(row.max)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="sources" aria-label="データ出典">
+        <h2>データ出典と取得方針</h2>
+        <ul>
+          {dataset.sites.map((site) => (
+            <li key={site.id}>
+              <strong>{site.name}</strong>（{site.kind === "scraped" ? "スクレイピング" : "リンクのみ"}）: {site.note}
+            </li>
+          ))}
+        </ul>
+        <p>
+          パッケージ画像はブックオフ／ネットオフの商品画像を出典明記のうえ表示し、取得できないタイトルは
+          CSSで描くプレースホルダで代替します。価格データは捏造せず、取得できたものだけに取得日時を付けています。
+        </p>
+      </section>
+
+      {selected && (
+        <div className="dialog-backdrop" role="presentation" onClick={() => setSelected(null)}>
+          <div
+            className="dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.title}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.key === "Escape" && setSelected(null)}
+          >
+            <button type="button" className="chip dialog-close" onClick={() => setSelected(null)}>閉じる</button>
+            <div className="dialog-head">
+              <PackageArt game={selected} />
+              <div>
+                <h2>{selected.title}</h2>
+                <p>{selected.platform} / {selected.year}年 / {selected.maker} / {selected.genre}</p>
+                {selected.image_credit && <p className="credit">{selected.image_credit}</p>}
+              </div>
+            </div>
+            <h3>サイト別買取価格</h3>
+            <PriceBars game={selected} />
+            {selected.quotes.map((quote) => (
+              <p key={quote.site_id} className="quote-note">
+                {quote.site_name}: 「{quote.source_title}」{quote.condition}、取得 {dateLabel(quote.fetched_at)}
+              </p>
+            ))}
+            {(history[selected.id]?.length ?? 0) > 1 && (
+              <>
+                <h3>価格推移（蓄積データ）</h3>
+                <ul className="history">
+                  {history[selected.id]!.map((point, index) => (
+                    <li key={index}>
+                      {dateLabel(point.fetched_at)} / {point.site_id} / {yen(point.price_yen)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <h3>各サイトで確認</h3>
+            <ul className="link-list">
+              {dataset.sites.map((site) => (
+                <li key={site.id}>
+                  <a href={selected.links[site.id]} target="_blank" rel="noopener noreferrer">
+                    {site.name}で探す
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

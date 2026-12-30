@@ -1,0 +1,2376 @@
+{
+ "fc-mario": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-dq3": [
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-ff3": [
+  {
+   "site_id": "netoff",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-zelda": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 6860,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 6860,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 6860,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-rockman2": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 11060,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 11060,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 10000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 11060,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-mother": [
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "fc-kirby": [],
+ "fc-fireemblem": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-chrono": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2700,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1400,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2700,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1400,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2700,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-dq5": [
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-ff6": [],
+ "sfc-mario-world": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-zelda": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-mother2": [
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-dkc": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-streetfighter2": [
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-seiken2": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 400,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 400,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 400,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "sfc-fireemblem": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gb-pokemon-red": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gb-pokemon-green": [],
+ "gb-zelda": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gb-kirby": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1400,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1400,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1400,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gb-tetris": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gba-pokemon-ruby": [
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gba-mother3": [
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gba-fireemblem": [
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gba-rockman-exe": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1120,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "n64-zelda-oot": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3600,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3600,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3600,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "n64-zelda-mm": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 6000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 6000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 6000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "n64-mario64": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "n64-smash": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "n64-mariokart": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gc-smash": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gc-pikmin": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gc-zelda-ww": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 560,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 560,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 560,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "gc-biohazard": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "wii-mariokart": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "wii-smash": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "wii-xenoblade": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "wii-dq10": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 5000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "wiiu-splatoon": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "wiiu-mariokart8": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 6000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ds-pokemon-diamond": [
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ds-pokemon-soulsilver": [],
+ "ds-dq9": [
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ds-layton": [
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "3ds-pokemon-xy": [
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "3ds-monsterhunter4": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "3ds-yokaiwatch2": [],
+ "3ds-fireemblem-awakening": [
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 280,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-zelda-botw": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4340,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4340,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4340,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-zelda-totk": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3920,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3920,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3920,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-mariokart8dx": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 6000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-smash": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4480,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4480,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4480,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-animalcrossing": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2600,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2600,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2600,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-pokemon-scarlet": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2300,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-pokemon-sword": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3360,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-splatoon3": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4060,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4060,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4060,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-mario-wonder": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-pikmin4": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-xenoblade3": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-fireemblem-engage": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-momotaro": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-ringfit": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch-minecraft": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3220,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 1700,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch2-mariokart-world": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5880,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch2-donkeykong": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4900,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4900,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 4900,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "switch2-kirby-airriders": [
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "bookoff",
+   "price_yen": 2000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps1-ff7": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "ps1-dq7": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps1-biohazard": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps1-metalgear": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps1-xenogears": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1300,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1300,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 210,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps1-parasite-eve": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 7000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps2-dq8": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps2-ff10": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "ps2-persona4": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps2-mgs3": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 600,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 600,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 600,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps2-yakuza": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps2-shadow": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps3-demonssouls": [],
+ "ps3-yakuza5": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1200,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps3-ni-no-kuni": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-persona5": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-dq11": [
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-monsterhunter-world": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-bloodborne": [
+  {
+   "site_id": "netoff",
+   "price_yen": 700,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 700,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 700,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-ghost-tsushima": [],
+ "ps4-ff7remake": [
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps4-sekiro": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 3000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2240,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps5-eldenring": [
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2800,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps5-ff16": [],
+ "ps5-ff7rebirth": [
+  {
+   "site_id": "netoff",
+   "price_yen": 2380,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2380,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2380,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps5-godofwar-ragnarok": [],
+ "ps5-spiderman2": [],
+ "ps5-gran-turismo7": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2520,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2520,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 2500,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 2520,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ps5-demonssouls": [],
+ "ps5-monsterhunter-wilds": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1260,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1260,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 1000,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1260,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "psp-monsterhunter-2g": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "psp-crisis-core": [
+  {
+   "site_id": "netoff",
+   "price_yen": 5,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  }
+ ],
+ "vita-persona4g": [
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 70,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "vita-danganronpa": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 2600,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "md-sonic": [
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1820,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "md-phantasy-star4": [
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 140,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "ss-nights": [],
+ "ss-sakura": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 420,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 420,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 100,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 420,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "dc-shenmue": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 200,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 10,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "dc-sonic-adventure": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 3080,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "furuichi",
+   "price_yen": 300,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "pce-rtype": [
+  {
+   "site_id": "furuichi",
+   "price_yen": 800,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 840,
+   "fetched_at": "2026-12-30T14:47:20.611358+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 1680,
+   "fetched_at": "2026-12-30T14:53:20.625192+00:00"
+  },
+  {
+   "site_id": "netoff",
+   "price_yen": 840,
+   "fetched_at": "2026-12-30T14:56:42.754381+00:00"
+  }
+ ],
+ "pce-tengai": [],
+ "xbox360-tales-vesperia": [],
+ "xbox360-lost-odyssey": []
+}

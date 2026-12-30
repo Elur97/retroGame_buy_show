@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+pipeline/.cache/
+pipeline/price_history.sqlite3
+.env
+.env.*
