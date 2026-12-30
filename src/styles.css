@@ -610,6 +610,12 @@ input::placeholder { color: var(--muted); }
   margin: 0; font-size: clamp(16px, 4.4vw, 20px); font-weight: 900; letter-spacing: 0.04em;
   max-width: 100%;
 }
+.loading-progress {
+  margin: 0; font-size: 13px; font-weight: 700; color: #6b6257;
+  font-variant-numeric: tabular-nums;
+}
+.loading-slow { margin: 0; font-size: 14px; font-weight: 700; }
+.loading-retry { pointer-events: auto; }
 .loading-hedgehog { width: min(150px, 42vw); height: auto; display: block; }
 .loading-spin {
   transform-origin: 140px 92px;

@@ -12,5 +12,5 @@ createRoot(document.getElementById("root")!).render(
 // PWA: cache the app shell only. Dataset JSON is network-only so every
 // load still shows the newest published prices (no-store requirement).
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: "none" }).catch(() => {});
 }

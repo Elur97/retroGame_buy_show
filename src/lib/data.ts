@@ -109,24 +109,61 @@ export function dedupeGames(games: Game[]): Game[] {
   return result;
 }
 
+/** A stalled connection must not leave the loading screen up forever:
+ *  every request gets an abort timeout, and the index is retried once. */
+async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { cache: "no-store", signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("通信がタイムアウトしました。電波の良い場所でもう一度お試しください");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchIndex(url: string): Promise<Response> {
+  try {
+    return await fetchWithTimeout(url, 15_000);
+  } catch {
+    // One retry: a single dropped connection should not blank the site.
+    return fetchWithTimeout(url, 15_000);
+  }
+}
+
 /**
  * The dataset is sharded by platform (data/index.json + data/games-*.json)
  * so no single file is huge and shards download/cache in parallel.
  * Falls back to a monolithic games.json for older builds.
  * Every fetch uses cache:"no-store" so a reload always shows the
  * newest published dataset instead of a browser-cached copy.
+ * onProgress reports settled shards so the loading screen can show
+ * that loading is actually advancing on slow connections.
  */
-export async function loadDataset(): Promise<Dataset> {
+export async function loadDataset(
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<Dataset> {
   const base = `${import.meta.env.BASE_URL}data/`;
-  const indexResponse = await fetch(`${base}index.json`, { cache: "no-store" });
+  const indexResponse = await fetchIndex(`${base}index.json`);
   if (indexResponse.ok) {
     const index = shardIndexSchema.parse(await indexResponse.json());
+    let settledCount = 0;
+    onProgress?.(0, index.shards.length);
     // One broken shard must not blank the whole site: keep what loaded.
     const settled = await Promise.allSettled(
       index.shards.map(async (shard) => {
-        const response = await fetch(`${base}${shard.file}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
-        return z.array(gameSchema).parse(await response.json());
+        try {
+          const response = await fetchWithTimeout(`${base}${shard.file}`, 25_000);
+          if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
+          return z.array(gameSchema).parse(await response.json());
+        } finally {
+          settledCount += 1;
+          onProgress?.(settledCount, index.shards.length);
+        }
       }),
     );
     const shardGames = settled
@@ -139,7 +176,7 @@ export async function loadDataset(): Promise<Dataset> {
       games: dedupeGames(shardGames.flat()),
     };
   }
-  const response = await fetch(`${base}games.json`, { cache: "no-store" });
+  const response = await fetchWithTimeout(`${base}games.json`, 25_000);
   if (!response.ok) throw new Error(`games.json: HTTP ${response.status}`);
   const dataset = datasetSchema.parse(await response.json());
   return { ...dataset, games: dedupeGames(dataset.games) };
@@ -174,7 +211,7 @@ export function parseHistory(value: unknown): PriceHistory {
 
 export async function loadHistory(): Promise<PriceHistory> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}data/history.json`, { cache: "no-store" });
+    const response = await fetchWithTimeout(`${import.meta.env.BASE_URL}data/history.json`, 15_000);
     if (!response.ok) return {};
     return parseHistory(await response.json());
   } catch {

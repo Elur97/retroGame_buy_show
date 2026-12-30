@@ -1,4 +1,4 @@
-const CACHE = "kaitori-shell-v1";
+const CACHE = "kaitori-shell-v2";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(["./", "./manifest.webmanifest", "./icon.svg", "./icon.svg"])),
@@ -16,7 +16,17 @@ self.addEventListener("fetch", (event) => {
   // Prices must always be fresh: dataset goes straight to the network.
   if (url.pathname.includes("/data/")) return;
   if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).catch(() => caches.match("./")));
+    // Network-first for fresh HTML, but a stalled connection falls back
+    // to the cached shell instead of hanging on a blank page.
+    const network = fetch(event.request);
+    event.respondWith(
+      Promise.race([
+        network,
+        new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+      ])
+        .then((response) => response ?? caches.match("./").then((cached) => cached ?? network))
+        .catch(() => caches.match("./")),
+    );
     return;
   }
   event.respondWith(

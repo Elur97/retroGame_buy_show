@@ -275,10 +275,23 @@ function HeaderScene() {
  * drawn from scratch as inline SVG (no official artwork or sprites).
  * The caption sits above the illustration, as requested.
  */
-function LoadingScreen() {
+function LoadingScreen({
+  progress,
+  slow,
+  onRetry,
+}: {
+  progress: { loaded: number; total: number } | null;
+  slow: boolean;
+  onRetry: () => void;
+}) {
   return (
     <div className="loading-screen" role="status" aria-live="polite" aria-label="ページを読み込んでいます">
       <p className="loading-caption">ページを読み込んでいます</p>
+      {progress && progress.total > 0 && (
+        <p className="loading-progress">
+          データ {progress.loaded} / {progress.total}
+        </p>
+      )}
       <svg className="loading-hedgehog" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
         {/* speed lines trailing behind the spin */}
         <g className="loading-speed-lines" stroke="#12808a" strokeWidth="6" strokeLinecap="round">
@@ -319,6 +332,14 @@ function LoadingScreen() {
           <path d="M206 128 A72 72 0 0 1 140 162" />
         </g>
       </svg>
+      {slow && (
+        <>
+          <p className="loading-slow">通信に時間がかかっています…</p>
+          <button type="button" className="chip loading-retry" onClick={onRetry}>
+            もう一度読み込む
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -328,6 +349,8 @@ export default function App() {
   const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loadProgress, setLoadProgress] = useState<{ loaded: number; total: number } | null>(null);
+  const [slowLoad, setSlowLoad] = useState(false);
   // `filters` is what the list shows; `draft` is what the form edits.
   // Nothing re-filters until 検索 (or Enter) applies the draft.
   const [filters, setFilters] = useState<Filters>(() =>
@@ -349,11 +372,20 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    loadDataset()
-      .then((data) => { if (!cancelled) setDataset(data); })
-      .catch((e: Error) => { if (!cancelled) setError(e.message); });
-    loadHistory().then((data) => { if (!cancelled) setHistory(data); });
-    return () => { cancelled = true; };
+    setLoadProgress(null);
+    setSlowLoad(false);
+    const slowTimer = setTimeout(() => { if (!cancelled) setSlowLoad(true); }, 8_000);
+    loadDataset((loaded, total) => { if (!cancelled) setLoadProgress({ loaded, total }); })
+      .then((data) => {
+        if (cancelled) return;
+        setDataset(data);
+        // History is only needed inside the detail dialog; fetching its
+        // ~1MB up front would compete with the dataset on slow links.
+        loadHistory().then((historyData) => { if (!cancelled) setHistory(historyData); });
+      })
+      .catch((e: Error) => { if (!cancelled) setError(e.message); })
+      .finally(() => clearTimeout(slowTimer));
+    return () => { cancelled = true; clearTimeout(slowTimer); };
   }, [loadAttempt]);
 
   const applyDraft = () => {
@@ -578,7 +610,11 @@ export default function App() {
             <p className="created-by">created by Ryo</p>
           </div>
         </header>
-        <LoadingScreen />
+        <LoadingScreen
+          progress={loadProgress}
+          slow={slowLoad}
+          onRetry={() => setLoadAttempt((n) => n + 1)}
+        />
       </main>
     );
   }
