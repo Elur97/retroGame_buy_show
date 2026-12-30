@@ -351,17 +351,19 @@ tbody tr:nth-child(even) { background: var(--surface-2); }
 /* ---------- dialog: message window ---------- */
 .dialog-backdrop {
   position: fixed; inset: 0; background: rgba(11, 16, 38, 0.72);
-  display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px 16px;
+  display: flex; align-items: center; justify-content: center; padding: 20px 16px;
 }
 .dialog {
-  background: var(--window); color: var(--ink); max-width: 720px; width: 100%;
-  border: 3px solid var(--ink); border-radius: 0; padding: 26px; position: relative;
+  background: var(--window); color: var(--ink); max-width: 880px; width: 100%;
+  max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain;
+  border: 3px solid var(--ink); border-radius: 0; padding: 34px; position: relative;
+  font-size: 17px;
   box-shadow: var(--shadow), inset 0 0 0 2px var(--window), inset 0 0 0 4px var(--line);
 }
 .dialog h2 { margin-top: 0; }
 .dialog-close { position: absolute; top: 16px; right: 16px; }
-.dialog-head { display: flex; gap: 18px; align-items: flex-start; }
-.dialog-head .package-img, .dialog-head .package-placeholder { width: 118px; height: 160px; }
+.dialog-head { display: flex; gap: 26px; align-items: flex-start; }
+.dialog-head .package-img, .dialog-head .package-placeholder { width: 168px; height: 228px; }
 .credit, .quote-note { color: var(--muted); font-size: 13px; }
 .link-list { display: flex; gap: 10px; flex-wrap: wrap; list-style: none; padding: 0; }
 .link-list a {
