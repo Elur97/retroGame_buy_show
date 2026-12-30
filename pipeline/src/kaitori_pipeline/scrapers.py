@@ -118,27 +118,41 @@ FURU1_SEARCH = "https://furu1.net/kaitori/sell_game.html?keyword={kw}&category_l
 
 
 def parse_furu1(html: str, page_url: str) -> list[Listing]:
+    """Parse furuichi rows, carrying the h5 platform heading into each row.
+
+    Software titles have no platform prefix (only retro titles do), so the
+    heading is the only platform signal for them.
+    """
     soup = BeautifulSoup(html, "html.parser")
     listings: list[Listing] = []
-    for row in soup.select("tr"):
-        cells = [c.get_text(" ", strip=True) for c in row.select("td, th")]
-        text = " ".join(cells)
-        price_match = re.search(r"[¥￥]\s*([\d,]+)", text)
-        jan_match = re.search(r"\b(\d{13})\b", text)
-        if not price_match or not jan_match:
+    platform_hint: str | None = None
+    elements = soup.select(
+        "h5.item__search__display__minor, table.item__search__table"
+    ) or soup.select("table")
+    for element in elements:
+        if element.name == "h5":
+            platform_hint = element.get_text(strip=True) or None
             continue
-        title = re.sub(r"^商品名\s*", "", cells[0]).strip() if cells else ""
-        if not title:
-            continue
-        listings.append(
-            Listing(
-                site_id="furuichi",
-                title=title,
-                price_yen=int(price_match.group(1).replace(",", "")),
-                url=page_url,
-                jan=jan_match.group(1),
+        for row in element.select("tr"):
+            cells = [c.get_text(" ", strip=True) for c in row.select("td, th")]
+            text = " ".join(cells)
+            price_match = re.search(r"[¥￥]\s*([\d,]+)", text)
+            jan_match = re.search(r"\b(\d{13})\b", text)
+            if not price_match or not jan_match:
+                continue
+            title = re.sub(r"^商品名\s*", "", cells[0]).strip() if cells else ""
+            if not title:
+                continue
+            listings.append(
+                Listing(
+                    site_id="furuichi",
+                    title=title,
+                    price_yen=int(price_match.group(1).replace(",", "")),
+                    url=page_url,
+                    platform_hint=platform_hint,
+                    jan=jan_match.group(1),
+                )
             )
-        )
     return listings
 
 

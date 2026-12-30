@@ -145,7 +145,20 @@ def listing_platform(listing: Listing) -> str | None:
         if hint in BOOKOFF_PLATFORM_NFKC:
             return BOOKOFF_PLATFORM_NFKC[hint]
         return infer_platform_from_title(listing.title) or (hint or None)
-    # furuichi: platform is a title prefix (ＦＣ..., ＰＳ５限... etc.)
+    # furuichi: h5 heading (software) or title prefix (retro).
+    furu1_map = {
+        "PS": "PS1", "PS2": "PS2", "PS3": "PS3", "PS4": "PS4", "PS5": "PS5",
+        "Switch": "Switch", "Switch2": "Switch 2", "3DS": "3DS", "DS": "DS",
+        "PSVita": "PS Vita", "PSP": "PSP",
+        "ファミコン": "FC", "スーパーファミコン": "SFC", "ニンテンドー64": "N64",
+        "ゲームボーイ": "GB", "ゲームボーイアドバンス": "GBA",
+        "ゲームキューブ": "GC", "Wii": "Wii", "WiiU": "Wii U",
+        "セガサターン": "SS", "ドリームキャスト": "DC", "メガドライブ": "MD",
+        "PCエンジン": "PCE", "XBOX": "Xbox", "XBOX360": "Xbox 360",
+        "XBOXONE": "Xbox One",
+    }
+    if hint in furu1_map:
+        return furu1_map[hint]
     return infer_platform_from_title(listing.title)
 
 

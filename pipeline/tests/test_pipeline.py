@@ -123,3 +123,14 @@ def test_select_records_round_robin() -> None:
     selected = select_records(records, max_records=3)
     assert len(selected) == 3
     assert any(r.platform == "DC" for r in selected)
+
+
+def test_parse_furu1_platform_heading() -> None:
+    html = """<h5 class="item__search__display__minor">Ｓｗｉｔｃｈ</h5>
+    <table class="item__search__table"><tr><td class="name"><p class="text">レンドフルール 通常版</p></td>
+    <td>4902370543896</td><td class="price">￥ 3,000</td></tr></table>"""
+    listings = parse_furu1(html, "https://www.furu1.net/kaitori/sell_game.html")
+    assert listings[0].platform_hint == "Ｓｗｉｔｃｈ"
+    from kaitori_pipeline.build import listing_platform
+
+    assert listing_platform(listings[0]) == "Switch"
