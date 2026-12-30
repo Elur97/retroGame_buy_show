@@ -66,7 +66,21 @@ function haystack(game: Game): string {
   return value;
 }
 
-export function applyFilters(games: Game[], filters: Filters, favorites: Set<string>): Game[] {
+/** Swap inverted ranges and clamp negatives so a typo never yields a
+ *  mysteriously empty list. */
+export function normalizeFilters(filters: Filters): Filters {
+  const range = (a: number | null, b: number | null): [number | null, number | null] => {
+    const lo = a === null ? null : Math.max(0, Math.floor(a));
+    const hi = b === null ? null : Math.max(0, Math.floor(b));
+    return lo !== null && hi !== null && lo > hi ? [hi, lo] : [lo, hi];
+  };
+  const [yearFrom, yearTo] = range(filters.yearFrom, filters.yearTo);
+  const [priceMin, priceMax] = range(filters.priceMin, filters.priceMax);
+  return { ...filters, query: filters.query.trim(), yearFrom, yearTo, priceMin, priceMax };
+}
+
+export function applyFilters(games: Game[], rawFilters: Filters, favorites: Set<string>): Game[] {
+  const filters = normalizeFilters(rawFilters);
   const query = normalizeSearch(filters.query);
   const result = games.filter((game) => {
     if (query && !haystack(game).includes(query)) return false;
@@ -117,6 +131,7 @@ export function filtersToSearchParams(filters: Filters): URLSearchParams {
   if (filters.priceMin !== null) params.set("p1", String(filters.priceMin));
   if (filters.priceMax !== null) params.set("p2", String(filters.priceMax));
   if (filters.onlyPriced) params.set("priced", "1");
+  if (filters.onlyFavorites) params.set("fav", "1");
   if (filters.sort !== DEFAULT_FILTERS.sort) params.set("sort", filters.sort);
   return params;
 }
@@ -124,11 +139,12 @@ export function filtersToSearchParams(filters: Filters): URLSearchParams {
 export function filtersFromSearchParams(params: URLSearchParams): Filters {
   const num = (key: string) => {
     const value = params.get(key);
-    const parsed = value === null ? NaN : Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
+    if (value === null || value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? Math.floor(parsed) : null;
   };
   const sort = params.get("sort");
-  return {
+  return normalizeFilters({
     ...DEFAULT_FILTERS,
     query: params.get("q") ?? "",
     platform: params.get("platform") ?? "",
@@ -140,10 +156,11 @@ export function filtersFromSearchParams(params: URLSearchParams): Filters {
     priceMin: num("p1"),
     priceMax: num("p2"),
     onlyPriced: params.get("priced") === "1",
+    onlyFavorites: params.get("fav") === "1",
     sort: (["price-desc", "price-asc", "year-desc", "year-asc", "title"] as const).includes(
       sort as Filters["sort"],
     )
       ? (sort as Filters["sort"])
       : DEFAULT_FILTERS.sort,
-  };
+  });
 }

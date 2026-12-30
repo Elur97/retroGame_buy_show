@@ -80,13 +80,18 @@ export async function loadDataset(): Promise<Dataset> {
   const indexResponse = await fetch(`${base}index.json`);
   if (indexResponse.ok) {
     const index = shardIndexSchema.parse(await indexResponse.json());
-    const shardGames = await Promise.all(
+    // One broken shard must not blank the whole site: keep what loaded.
+    const settled = await Promise.allSettled(
       index.shards.map(async (shard) => {
         const response = await fetch(`${base}${shard.file}`);
         if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
         return z.array(gameSchema).parse(await response.json());
       }),
     );
+    const shardGames = settled
+      .filter((r): r is PromiseFulfilledResult<z.infer<typeof gameSchema>[]> => r.status === "fulfilled")
+      .map((r) => r.value);
+    if (shardGames.length === 0) throw new Error("データシャードを読み込めませんでした");
     return {
       generated_at: index.generated_at,
       sites: index.sites,

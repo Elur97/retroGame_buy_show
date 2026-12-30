@@ -34,14 +34,20 @@ const SITE_NAMES: Record<string, string> = {
   furuichi: "ふるいち（古本市場）", bookoff: "ブックオフ", netoff: "ネットオフ",
 };
 
+/** Corrupted localStorage must never crash the app: only string arrays count. */
+export function parseStoredStringArray(raw: string | null): string[] {
+  try {
+    const value: unknown = JSON.parse(raw ?? "[]");
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
-  const [set, setSet] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
-    } catch {
-      return new Set();
-    }
-  });
+  const [set, setSet] = useState<Set<string>>(
+    () => new Set(parseStoredStringArray(localStorage.getItem(key))),
+  );
   const toggle = (id: string) =>
     setSet((prev) => {
       const next = new Set(prev);
@@ -110,13 +116,9 @@ export default function App() {
   );
   const [selected, setSelected] = useState<Game | null>(null);
   const [favorites, toggleFavorite] = useLocalStorageSet("kaitori-favorites");
-  const [recent, setRecent] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("kaitori-recent") ?? "[]") as string[];
-    } catch {
-      return [];
-    }
-  });
+  const [recent, setRecent] = useState<string[]>(() =>
+    parseStoredStringArray(localStorage.getItem("kaitori-recent")),
+  );
   const [visibleCount, setVisibleCount] = useState(100);
   const [queryInput, setQueryInput] = useState(filters.query);
 
@@ -138,6 +140,13 @@ export default function App() {
   useEffect(() => {
     setVisibleCount(100);
   }, [filters]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
 
   useEffect(() => {
     const params = filtersToSearchParams(filters);
