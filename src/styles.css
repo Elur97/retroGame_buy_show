@@ -804,3 +804,8 @@ input::placeholder { color: var(--muted); }
 @media (max-width: 860px) {
   .stat .stat-count { font-size: 40px; }
 }
+
+/* range placeholders always fit inside their half-width inputs */
+.range input { padding-left: 10px; padding-right: 6px; }
+.range input::placeholder { font-size: 12px; letter-spacing: 0; }
+.filters .search input::placeholder { font-size: 12px; letter-spacing: 0; }

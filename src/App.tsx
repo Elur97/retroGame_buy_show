@@ -573,7 +573,7 @@ export default function App() {
           <input
             type="search"
             value={queryInput}
-            placeholder="例: ポケモン / モンスターハンター / スマブラ"
+            placeholder="ポケモン / モンスターハンター / スマブラ"
             onChange={(e) => setQueryInput(e.target.value)}
           />
           {suggestions.length > 0 && normalizeSearch(queryInput.trim()) !== normalizeSearch(suggestions[0]?.title ?? "") && (
@@ -622,18 +622,18 @@ export default function App() {
         <label>
           <span>発売年{years.length ? `（${Math.min(...years)}–${Math.max(...years)}）` : ""}</span>
           <span className="range">
-            <input type="number" placeholder="例: 1995年から" aria-label="発売年（から）" value={filters.yearFrom ?? ""}
+            <input type="number" placeholder="1995年から" aria-label="発売年（から）" value={filters.yearFrom ?? ""}
               onChange={(e) => setFilters({ ...filters, yearFrom: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="例: 2005年まで" aria-label="発売年（まで）" value={filters.yearTo ?? ""}
+            <input type="number" placeholder="2005年まで" aria-label="発売年（まで）" value={filters.yearTo ?? ""}
               onChange={(e) => setFilters({ ...filters, yearTo: e.target.value ? Number(e.target.value) : null })} />
           </span>
         </label>
         <label>
           <span>最高買取価格（円）</span>
           <span className="range">
-            <input type="number" placeholder="例: 1,000円から" aria-label="最高買取価格（下限）" value={filters.priceMin ?? ""}
+            <input type="number" placeholder="1,000円から" aria-label="最高買取価格（下限）" value={filters.priceMin ?? ""}
               onChange={(e) => setFilters({ ...filters, priceMin: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="例: 10,000円まで" aria-label="最高買取価格（上限）" value={filters.priceMax ?? ""}
+            <input type="number" placeholder="10,000円まで" aria-label="最高買取価格（上限）" value={filters.priceMax ?? ""}
               onChange={(e) => setFilters({ ...filters, priceMax: e.target.value ? Number(e.target.value) : null })} />
           </span>
         </label>
