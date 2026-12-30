@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { imageCredit, loadDataset, loadInitial, type Game } from "./data";
+import { bundledInitial, imageCredit, isSafeUrl, loadDataset, loadInitial, type Game } from "./data";
 
 const indexBody = {
   generated_at: "2026-12-31T00:00:00Z",
@@ -89,7 +89,7 @@ describe("loadDataset loading robustness", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     const promise = loadDataset();
-    await vi.advanceTimersByTimeAsync(25_000);
+    await vi.advanceTimersByTimeAsync(25_100);
     const dataset = await promise;
     expect(dataset.games).toHaveLength(1);
   });
@@ -141,6 +141,53 @@ describe("progressive first paint + versioned shard cache", () => {
       expect(cache).toBe("force-cache");
     }
     expect(calls.find(([url]) => url.endsWith("index.json"))?.[1]).toBe("no-store");
+  });
+
+  it("bundles initial data so first paint needs no fetch", () => {
+    const initial = bundledInitial();
+    expect(initial).not.toBeNull();
+    expect(initial?.complete).toBe(false);
+    expect(initial?.total).toBeGreaterThan(0);
+    expect(initial?.games.length).toBeGreaterThan(0);
+    expect(initial?.games.length).toBeLessThanOrEqual(200);
+  });
+
+  it("caps shard concurrency so a weak link is not saturated", async () => {
+    const manyShards = {
+      ...indexBody,
+      shards: Array.from({ length: 12 }, (_, i) => ({
+        platform: `P${i}`,
+        file: `games-p${i}.json`,
+        count: 1,
+      })),
+    };
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith("index.json")) return jsonResponse(manyShards);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return jsonResponse([game]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const dataset = await loadDataset();
+    expect(dataset.games).toHaveLength(1); // deduped by id
+    expect(maxInFlight).toBeLessThanOrEqual(6);
+    expect(maxInFlight).toBeGreaterThan(1);
+  });
+
+  it("fast-path URL check keeps the host allowlist exact", () => {
+    expect(isSafeUrl("https://furu1.net/kaitori/sell_game.html?keyword=x")).toBe(true);
+    expect(isSafeUrl("https://www.netoff.co.jp/img.jpg")).toBe(true);
+    expect(isSafeUrl("https://furu1.net.evil.example/")).toBe(false);
+    expect(isSafeUrl("https://furu1.net@evil.example/")).toBe(false);
+    expect(isSafeUrl("https://evil.example/?next=furu1.net")).toBe(false);
+    expect(isSafeUrl("http://furu1.net/")).toBe(false);
+    expect(isSafeUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeUrl("https://furu1.net:443/x")).toBe(true);
+    expect(isSafeUrl("not a url")).toBe(false);
   });
 
   it("derives image credit from the image host", () => {

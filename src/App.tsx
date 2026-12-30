@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { imageCredit, loadDataset, loadHistory, loadInitial, type Dataset, type Game } from "./lib/data";
+import { bundledInitial, imageCredit, loadDataset, loadHistory, loadInitial, type Dataset, type Game } from "./lib/data";
 import {
   applyFilters,
   bestPrice,
@@ -16,6 +16,9 @@ import { normalizeSearch } from "./lib/filter";
 import { hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
 import { pagerSlots } from "./lib/pager";
 import { digitsOnly, draftToFilters, toDraft, type DraftFilters } from "./lib/draft";
+
+/** Bundled top titles + catalog counts: first paint needs no fetch. */
+const INITIAL_DATASET = bundledInitial();
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) => {
@@ -345,7 +348,9 @@ function LoadingScreen({
 }
 
 export default function App() {
-  const [dataset, setDataset] = useState<Dataset | null>(null);
+  // Bundled initial data renders with the shell — no full-screen
+  // loading wait. The full shards swap in behind the banner.
+  const [dataset, setDataset] = useState<Dataset | null>(INITIAL_DATASET);
   const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
   const [error, setError] = useState<string | null>(null);
   // Full-load failure after the initial paint: keep the page, show a banner.
@@ -378,14 +383,17 @@ export default function App() {
     setLoadProgress(null);
     setSlowLoad(false);
     const slowTimer = setTimeout(() => { if (!cancelled) setSlowLoad(true); }, 8_000);
-    // Progressive first paint: the ~25KB initial dataset (top titles +
-    // whole-catalog counts) renders immediately; the full 30 shards
+    // Progressive first paint: the bundled initial dataset (top titles
+    // + whole-catalog counts) is already on screen; the full 30 shards
     // stream in behind it and swap in when ready. Search stays disabled
-    // until then so nobody filters a partial catalog unknowingly.
-    loadInitial().then((initial) => {
-      if (cancelled || !initial) return;
-      setDataset((prev) => (prev?.complete ? prev : initial));
-    });
+    // until then so nobody filters a partial catalog unknowingly. Only
+    // if the bundle somehow lacks initial data do we fetch it.
+    if (!INITIAL_DATASET) {
+      loadInitial().then((initial) => {
+        if (cancelled || !initial) return;
+        setDataset((prev) => (prev?.complete ? prev : initial));
+      });
+    }
     loadDataset((loaded, total) => { if (!cancelled) setLoadProgress({ loaded, total }); })
       .then((data) => {
         if (cancelled) return;

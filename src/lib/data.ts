@@ -1,4 +1,5 @@
 import { z } from "zod";
+import bundledInitialJson from "../../public/data/initial.json";
 
 /** Scraped data is untrusted input: validate shape and URL hosts with zod. */
 const ALLOWED_HOSTS = new Set([
@@ -15,14 +16,25 @@ const ALLOWED_HOSTS = new Set([
   "search.rakuten.co.jp",
 ]);
 
-const safeUrl = z.string().refine((value) => {
+/** Host check without a URL parse per quote: 15k games carry ~50k URLs
+ *  and `new URL` on each one measurably stalls shard parsing on phones.
+ *  The fast path only accepts a plain https://<host> authority; anything
+ *  with userinfo, ports, backslashes or controls falls through to the
+ *  full URL parser, which applies the same allowlist. */
+const PLAIN_HTTPS_AUTHORITY = /^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/;
+
+export function isSafeUrl(value: string): boolean {
+  const plain = PLAIN_HTTPS_AUTHORITY.exec(value);
+  if (plain && !/[\s\\]/.test(value)) return ALLOWED_HOSTS.has(plain[1]!);
   try {
     const url = new URL(value);
     return url.protocol === "https:" && ALLOWED_HOSTS.has(url.hostname);
   } catch {
     return false;
   }
-}, "unsafe URL");
+}
+
+const safeUrl = z.string().refine(isSafeUrl, "unsafe URL");
 
 export const quoteSchema = z.object({
   site_id: z.string(),
@@ -202,22 +214,43 @@ export const initialSchema = z.object({
  * of waiting for all 30 shards (~7.4MB). Returns null when unavailable
  * (older deploy) so the caller falls back to the full load alone.
  */
+function toInitialDataset(value: unknown): Dataset | null {
+  const parsed = initialSchema.safeParse(value);
+  if (!parsed.success) return null;
+  const initial = parsed.data;
+  return {
+    generated_at: initial.generated_at,
+    sites: initial.sites,
+    games: dedupeGames(initial.games),
+    complete: false,
+    total: initial.total,
+    platformCounts: initial.platform_counts,
+    makers: initial.makers,
+    genres: initial.genres,
+    yearRange: initial.year_range,
+  };
+}
+
+/**
+ * The same initial payload, bundled into the JS at build time
+ * (public/data/initial.json is the pipeline output; ~5KB gzipped).
+ * Fetching it meant first paint still waited on a network round trip —
+ * and on a slow link, or with a stale service-worker shell, users sat
+ * on the full-screen loading screen while shards trickled in. Bundled,
+ * the HUD / featured / first list page render synchronously with the
+ * app shell and the full dataset swaps in behind the banner. The
+ * shards themselves are still version-checked on every load, so prices
+ * are never older than the deployed dataset.
+ */
+export function bundledInitial(): Dataset | null {
+  return toInitialDataset(bundledInitialJson);
+}
+
 export async function loadInitial(): Promise<Dataset | null> {
   try {
     const response = await fetchIndex(`${import.meta.env.BASE_URL}data/initial.json`);
     if (!response.ok) return null;
-    const initial = initialSchema.parse(await response.json());
-    return {
-      generated_at: initial.generated_at,
-      sites: initial.sites,
-      games: dedupeGames(initial.games),
-      complete: false,
-      total: initial.total,
-      platformCounts: initial.platform_counts,
-      makers: initial.makers,
-      genres: initial.genres,
-      yearRange: initial.year_range,
-    };
+    return toInitialDataset(await response.json());
   } catch {
     return null;
   }
@@ -242,9 +275,18 @@ export async function loadDataset(
     const index = shardIndexSchema.parse(await indexResponse.json());
     let settledCount = 0;
     onProgress?.(0, index.shards.length);
-    // One broken shard must not blank the whole site: keep what loaded.
-    const settled = await Promise.allSettled(
-      index.shards.map(async (shard) => {
+    // Bounded concurrency: firing all 30 shards at once saturates a
+    // weak mobile link (and the main thread, once responses land and
+    // zod parses them back to back), so progress appears frozen.
+    // Six at a time plus a yield after each parse keeps the banner
+    // counting and the initial paint interactive. One broken shard
+    // must not blank the whole site: keep what loaded.
+    const shardGames: z.infer<typeof gameSchema>[][] = [];
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < index.shards.length) {
+        const shard = index.shards[cursor]!;
+        cursor += 1;
         try {
           const response = await fetchWithTimeout(
             versioned(`${base}${shard.file}`, index.generated_at),
@@ -252,16 +294,19 @@ export async function loadDataset(
             "force-cache",
           );
           if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
-          return z.array(gameSchema).parse(await response.json());
+          shardGames.push(z.array(gameSchema).parse(await response.json()));
+        } catch {
+          // Settled without games; the rest still render.
         } finally {
           settledCount += 1;
           onProgress?.(settledCount, index.shards.length);
         }
-      }),
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(6, index.shards.length) }, () => worker()),
     );
-    const shardGames = settled
-      .filter((r): r is PromiseFulfilledResult<z.infer<typeof gameSchema>[]> => r.status === "fulfilled")
-      .map((r) => r.value);
     if (shardGames.length === 0) throw new Error("データシャードを読み込めませんでした");
     return {
       generated_at: index.generated_at,
