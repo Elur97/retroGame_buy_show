@@ -188,11 +188,6 @@ export default function App() {
               <span key={name} style={{ background: color }} title={name} />
             ))}
           </div>
-          <p className="lede">
-            レトロから現行まで{games.length}タイトル。ふるいち・ブックオフ・ネットオフの公開買取価格を
-            スクレイピングして比較します（取得: {dateLabel(dataset.generated_at)}）。
-            価格は取得時点の参考値で、状態や在庫で変動します。最新価格は各サイトで確認してください。
-          </p>
         </div>
         <button type="button" className="chip" onClick={() => setDark(!dark)} aria-pressed={dark}>
           {dark ? "ライト" : "ダーク"}
@@ -206,6 +201,44 @@ export default function App() {
         <div><strong>{platforms.length}</strong><span>機種</span></div>
       </section>
 
+
+      <section className="platforms" aria-label="取り扱い機種">
+        <h2 className="band-heading">取り扱い機種</h2>
+        <div className="platform-grid">
+          <button type="button" className="platform-tile" aria-pressed={filters.platform === ""}
+            onClick={() => setFilters({ ...filters, platform: "" })}>
+            <span className="platform-tile-name">すべて</span>
+            <span className="platform-tile-count">{games.length}件</span>
+          </button>
+          {platforms.map((platform) => (
+            <button key={platform} type="button" className="platform-tile"
+              style={{ "--platform": platformColor(platform) } as CSSProperties}
+              aria-pressed={filters.platform === platform}
+              onClick={() => setFilters({ ...filters, platform: filters.platform === platform ? "" : platform })}>
+              <span className="platform-tile-name">{platform}</span>
+              <span className="platform-tile-count">{games.filter((g) => g.platform === platform).length}件</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="featured" aria-label="特選タイトル">
+        <h2 className="band-heading">特選タイトル<span>高価買取</span></h2>
+        <div className="featured-grid">
+          {[...games].filter((g) => bestPrice(g) !== null)
+            .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0)).slice(0, 4).map((game) => (
+            <button key={game.id} type="button" className="featured-card" onClick={() => openDetail(game)}>
+              <span className="featured-badge">超高価買取</span>
+              <PackageArt game={game} />
+              <span className="featured-title">{game.title}</span>
+              <span className="featured-platform">{game.platform}</span>
+              <span className="featured-price">買取価格 <strong>{yen(bestPrice(game) ?? 0)}</strong></span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <h2 className="band-heading">買取価格を調べる</h2>
       <section className="filters" aria-label="絞り込み">
         <label className="search">
           <span>名前で検索（かな・英字ゆらぎ対応）</span>
@@ -344,21 +377,9 @@ export default function App() {
           </tbody>
         </table>
       </section>
-
-      <section className="sources" aria-label="データ出典">
-        <h2>データ出典と取得方針</h2>
-        <ul>
-          {dataset.sites.map((site) => (
-            <li key={site.id}>
-              <strong>{site.name}</strong>（{site.kind === "scraped" ? "スクレイピング" : "リンクのみ"}）: {site.note}
-            </li>
-          ))}
-        </ul>
-        <p>
-          パッケージ画像はブックオフ／ネットオフの商品画像を出典明記のうえ表示し、取得できないタイトルは
-          CSSで描くプレースホルダで代替します。価格データは捏造せず、取得できたものだけに取得日時を付けています。
-        </p>
-      </section>
+      <footer className="site-footer">
+        価格出典: ふるいち / ブックオフ / ネットオフ（取得 {dateLabel(dataset.generated_at)}）・詳細はREADME参照
+      </footer>
 
       {selected && (
         <div className="dialog-backdrop" role="presentation" onClick={() => setSelected(null)}>
