@@ -1,7 +1,7 @@
 {
   "name": "retrogame-buy-show",
   "version": "1.0.0",
-  "description": "買取価格比較したったー: ゲーム買取価格を各サイトからスクレイピングして比較するアプリ",
+  "description": "買取価格比較したったー: レトロ作品から最新作品まで、ゲーム買取価格を各サイトで比較できるアプリ",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -10,7 +10,7 @@
     "audit": "npm audit"
   },
   "keywords": [],
-  "author": "",
+  "author": "Ryo",
   "license": "UNLICENSED",
   "dependencies": {
     "react": "^19.3.1",
