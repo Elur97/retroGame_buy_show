@@ -49,6 +49,7 @@
   --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 body {
   margin: 0; color: var(--ink); line-height: 1.65; letter-spacing: 0.01em;
   text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
@@ -268,7 +269,7 @@ input::placeholder { color: var(--muted); }
 }
 .game-row {
   --platform: #55504a;
-  display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.2fr);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 20px; align-items: center;
   border-left: 12px solid var(--platform);
   border-bottom: 2px dashed var(--line);
@@ -310,9 +311,10 @@ input::placeholder { color: var(--muted); }
 
 /* ---------- price comparison: segmented HP gauges ---------- */
 .price-bars { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
-.price-bars li { display: grid; grid-template-columns: 150px 1fr auto auto auto; gap: 10px; align-items: center; font-size: 14px; }
-.site-name { font-weight: 700; }
+.price-bars li { display: grid; grid-template-columns: minmax(0, 150px) minmax(48px, 1fr) auto auto auto; gap: 10px; align-items: center; font-size: 14px; min-width: 0; }
+.site-name { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .bar-track {
+  min-width: 0;
   height: 16px; background: var(--bg); border: 2px solid var(--ink);
   overflow: hidden;
 }
@@ -334,15 +336,7 @@ input::placeholder { color: var(--muted); }
 .diff { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .unpriced { color: var(--muted); font-weight: 700; margin: 0 0 10px; }
 
-/* ---------- stats table & footer ---------- */
-table {
-  border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums;
-  background: var(--window); border: 3px solid var(--ink); box-shadow: var(--shadow);
-  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px;
-}
-th, td { border-bottom: 2px dashed var(--line); padding: 9px 12px; text-align: left; }
-th { background: var(--hud-bg); color: var(--yellow); font-size: 13px; letter-spacing: 0.06em; }
-tbody tr:nth-child(even) { background: var(--surface-2); }
+/* ---------- footer ---------- */
 .site-footer {
   margin-top: 48px; padding-top: 14px; border-top: 4px solid var(--ink);
   color: var(--muted); font-size: 12px; text-align: center;
@@ -378,7 +372,7 @@ tbody tr:nth-child(even) { background: var(--surface-2); }
   .chip:hover, .platform-tile:hover, .featured-card:hover { transform: none; }
   .platform-tile[aria-pressed="true"] { transform: none; }
 }
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .wrap { padding: 0 14px 64px; }
   .site-header { margin: 0 -14px 0; padding: 20px 18px 18px; }
   

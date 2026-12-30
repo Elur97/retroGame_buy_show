@@ -136,7 +136,8 @@ def infer_platform_from_title(title: str) -> str | None:
 # "【ゲート本体・シール付】…" (a toy bundled with the game) stay.
 _HARDWARE_TITLE = re.compile(
     r"本体付|本体同梱|ハードセット|本体セット|周辺機器"
-    r"|本体(?=[\s　0-9]|$|CFI|同梱|付|セット)"
+    r"|本体(?=[\s　0-9(（白黒]|$|CFI|同梱|付|セット|パック|\+)"
+    r"|本体スケルトン|セガサターン本体|ミニ 本体|レトロフリーク"
     r"|(?:SP|Dreamcast|ドリームキャスト|ゲームボーイ[^\s　]*|ニンテンドー[^\s　]*|プレイステーション[^\s　]*)本体"
     r"|\bCFIJ?\d{4,}\b"
     r"|コントローラー?$"

@@ -172,21 +172,6 @@ export default function App() {
     [games],
   );
   const years = games.map((g) => g.year).filter((y): y is number => y !== null);
-  const stats = useMemo(() => {
-    const byPlatform = new Map<string, number[]>();
-    for (const game of games) {
-      const best = bestPrice(game);
-      if (best !== null) byPlatform.set(game.platform, [...(byPlatform.get(game.platform) ?? []), best]);
-    }
-    return [...byPlatform.entries()]
-      .map(([platform, prices]) => ({
-        platform,
-        count: prices.length,
-        avg: Math.round(prices.reduce((a, b) => a + b, 0) / prices.length),
-        max: Math.max(...prices),
-      }))
-      .sort((a, b) => b.avg - a.avg);
-  }, [games]);
 
   const openDetail = (game: Game) => {
     setSelected(game);
@@ -403,19 +388,6 @@ export default function App() {
       )}
       {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
 
-      <section className="dashboard" aria-label="機種別統計">
-        <h2>機種別の買取価格（最高価格ベース）</h2>
-        <table>
-          <thead><tr><th>機種</th><th>価格取得タイトル数</th><th>平均</th><th>最高</th></tr></thead>
-          <tbody>
-            {stats.map((row) => (
-              <tr key={row.platform}>
-                <td>{row.platform}</td><td>{row.count}</td><td>{yen(row.avg)}</td><td>{yen(row.max)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
       <footer className="site-footer">
         価格出典: ふるいち / ブックオフ / ネットオフ（取得 {dateLabel(dataset.generated_at)}）・詳細はREADME参照
       </footer>
