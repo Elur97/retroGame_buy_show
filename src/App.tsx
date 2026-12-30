@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { loadDataset, loadHistory, type Dataset, type Game } from "./lib/data";
 import {
   applyFilters,
@@ -13,6 +13,23 @@ import {
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+
+/** Platform colours grounded in each console's own identity (FC red, GB pea-green
+ *  screen, Dreamcast orange swirl, Xbox green, PlayStation blue...). Solid fills
+ *  only — colour carries meaning (which machine), never decoration gradients. */
+const PLATFORM_COLORS: Record<string, string> = {
+  FC: "#d92323", SFC: "#6c4ab6", GB: "#7a9a01", GBA: "#5a4fcf", N64: "#009e60",
+  GC: "#6351c9", Wii: "#0090c8", "Wii U": "#007a99", DS: "#5b7c99", "3DS": "#c62828",
+  Switch: "#e60012", "Switch 2": "#1b1b1f", PS1: "#2e6db4", PS2: "#274690",
+  PS3: "#23232a", PS4: "#0072ce", PS5: "#0070d1", PSP: "#3a3a44", "PS Vita": "#0090c8",
+  MD: "#b01030", SS: "#003087", DC: "#e85d04", PCE: "#e07b00", "Xbox 360": "#4c9a2a",
+};
+const platformColor = (platform: string) => PLATFORM_COLORS[platform] ?? "#55504a";
+
+/** Shop colours for the comparison bars (bookoff yellow, netoff blue...). */
+const SITE_COLORS: Record<string, string> = {
+  furuichi: "#e85d04", bookoff: "#d9a400", netoff: "#0072ce",
+};
 
 function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
   const [set, setSet] = useState<Set<string>>(() => {
@@ -49,7 +66,7 @@ function PackageArt({ game }: { game: Game }) {
     );
   }
   return (
-    <div className="package-placeholder" aria-label={`${game.title} パッケージ画像なし`}>
+    <div className="package-placeholder" style={{ "--platform": platformColor(game.platform) } as CSSProperties} aria-label={`${game.title} パッケージ画像なし`}>
       <span className="package-platform">{game.platform}</span>
       <span className="package-title">{game.title}</span>
       <span className="package-year">{game.year}</span>
@@ -66,7 +83,7 @@ function PriceBars({ game }: { game: Game }) {
         <li key={quote.site_id} className={quote.price_yen === best ? "best" : ""}>
           <span className="site-name">{quote.site_name}</span>
           <span className="bar-track">
-            <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / best) * 100)}%` }} />
+            <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / best) * 100)}%`, background: SITE_COLORS[quote.site_id] ?? "var(--muted)" }} />
           </span>
           <a href={quote.source_url} target="_blank" rel="noopener noreferrer">
             {yen(quote.price_yen)}
@@ -164,7 +181,13 @@ export default function App() {
     <main className="wrap">
       <header className="site-header">
         <div>
-          <h1>ゲーム買取価格くらべ</h1>
+          <p className="eyebrow">RETRO → NOW / BUYBACK PRICE INDEX</p>
+          <h1>ゲーム買取価格<span className="h1-accent">くらべ</span></h1>
+          <div className="platform-stripe" aria-hidden="true">
+            {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
+              <span key={name} style={{ background: color }} title={name} />
+            ))}
+          </div>
           <p className="lede">
             レトロから現行まで{games.length}タイトル。ふるいち・ブックオフ・ネットオフの公開買取価格を
             スクレイピングして比較します（取得: {dateLabel(dataset.generated_at)}）。
@@ -280,13 +303,14 @@ export default function App() {
       <p className="count">{filtered.length}件を表示中</p>
       <ul className="game-list">
         {filtered.map((game) => (
-          <li key={game.id} className="game-row">
+          <li key={game.id} className="game-row" style={{ "--platform": platformColor(game.platform) } as CSSProperties}>
             <button type="button" className="game-main" onClick={() => openDetail(game)}>
               <PackageArt game={game} />
               <span className="game-meta">
                 <span className="game-title">{game.title}</span>
                 <span className="game-sub">
-                  {game.platform} / {game.year}年 / {game.maker} / {game.genre}
+                  <span className="platform-badge">{game.platform}</span>
+                  {game.year}年 / {game.maker} / {game.genre}
                 </span>
               </span>
             </button>
