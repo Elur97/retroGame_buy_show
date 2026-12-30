@@ -12,7 +12,7 @@ const quote = (site_id: string, price_yen: number) => ({
 });
 
 describe("hudInsights", () => {
-  it("picks top software, biggest site gap, comparable count", () => {
+  it("picks top software and comparable count", () => {
     const games = [
       game({ id: "a", title: "レアソフト", quotes: [quote("netoff", 5000), quote("furuichi", 1000)] }),
       game({ id: "b", title: "PS5 本体", quotes: [quote("furuichi", 90000)] }),
@@ -20,7 +20,6 @@ describe("hudInsights", () => {
     ];
     const hud = hudInsights(games);
     expect(hud.top?.id).toBe("a");
-    expect(hud.biggestGap).toEqual({ game: games[0], gap: 4000 });
     expect(hud.comparableCount).toBe(1);
   });
 });

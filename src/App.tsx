@@ -287,16 +287,15 @@ export default function App() {
           <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
           <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
         </button>
-        <button type="button" className="stat stat-button" disabled={!hud.biggestGap}
-          onClick={() => hud.biggestGap && openDetail(hud.biggestGap.game)}>
-          <span className="stat-label">売り先で得する差</span>
-          <strong>{hud.biggestGap ? `+${yen(hud.biggestGap.gap)}` : "—"}</strong>
-          <span className="stat-sub stat-title">{hud.biggestGap ? hud.biggestGap.game.title : "比較データなし"}</span>
-        </button>
+        <div className="stat">
+          <span className="stat-label">最終更新</span>
+          <strong>{new Date(dataset.generated_at).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}</strong>
+          <span className="stat-sub">{dateLabel(dataset.generated_at)} 時点の価格</span>
+        </div>
         <div className="stat">
           <span className="stat-label">比較できる</span>
           <strong>{hud.comparableCount.toLocaleString("ja-JP")}<small>件</small></strong>
-          <span className="stat-sub">最終更新 {dateLabel(dataset.generated_at)}</span>
+          <span className="stat-sub">複数サイトで価格あり</span>
         </div>
         <a className="stat stat-button" href="#sell-list">
           <span className="stat-label">売りたいリスト</span>
