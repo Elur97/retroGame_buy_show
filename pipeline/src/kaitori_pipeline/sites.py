@@ -22,6 +22,13 @@ SITES: list[SiteInfo] = [
         search_url_template="https://www.bookoff.co.jp/selllist/game/index.html",
     ),
     SiteInfo(
+        id="bookoff-takuhai",
+        name="ブックオフ宅配（参考）",
+        kind="scraped",
+        note="宅配買取の参考価格。店舗価格とは別枠で表示し、最高価格や合計の判定には使わない。robots.txt は /cart/ 以外許可。機種別ジャンルから等間隔に抽出して取得（全件ではなくサンプル。本体・周辺機器ジャンルは除外）。",
+        search_url_template="https://sell.bookoff.co.jp/online/search/genre/51",
+    ),
+    SiteInfo(
         id="netoff",
         name="ネットオフ",
         kind="scraped",

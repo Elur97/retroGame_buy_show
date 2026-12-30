@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { loadDataset, loadHistory, type Dataset, type Game } from "./lib/data";
 import {
   applyFilters,
   bestPrice,
+  displayPrice,
+  REFERENCE_SITE_ID,
   DEFAULT_FILTERS,
   filtersFromSearchParams,
   filtersToSearchParams,
@@ -10,6 +12,7 @@ import {
 } from "./lib/filter";
 import { normalizeSearch } from "./lib/filter";
 import { hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
+import { pagerSlots } from "./lib/pager";
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) =>
@@ -24,16 +27,20 @@ const PLATFORM_COLORS: Record<string, string> = {
   Switch: "#e60012", "Switch 2": "#1b1b1f", PS1: "#2e6db4", PS2: "#274690",
   PS3: "#23232a", PS4: "#0072ce", PS5: "#0070d1", PSP: "#3a3a44", "PS Vita": "#0090c8",
   MD: "#b01030", SS: "#003087", DC: "#e85d04", PCE: "#e07b00", "Xbox 360": "#4c9a2a",
-  Xbox: "#107c10", "Xbox One": "#107c10", PC: "#3a3a44", "レトロ": "#8a5a2b",
+  Xbox: "#107c10", "Xbox One": "#107c10", "Xbox Series": "#0e7a0d",
+  "ネオジオ": "#c8102e", PC: "#3a3a44", "レトロ": "#8a5a2b",
 };
 const platformColor = (platform: string) => PLATFORM_COLORS[platform] ?? "#55504a";
 
 /** Shop colours for the comparison bars (bookoff yellow, netoff blue...). */
 const SITE_COLORS: Record<string, string> = {
   furuichi: "#e85d04", bookoff: "#d9a400", netoff: "#0072ce",
+  // Reference prices get a muted grey so they never read as a store price.
+  "bookoff-takuhai": "#8a8578",
 };
 const SITE_NAMES: Record<string, string> = {
   furuichi: "ふるいち（古本市場）", bookoff: "ブックオフ", netoff: "ネットオフ",
+  "bookoff-takuhai": "ブックオフ宅配（参考）",
 };
 
 /** Corrupted localStorage must never crash the app: only string arrays count. */
@@ -88,25 +95,87 @@ function PackageArt({ game }: { game: Game }) {
 
 function PriceBars({ game }: { game: Game }) {
   const best = bestPrice(game);
-  if (best === null) return <p className="unpriced">価格未取得（各サイトのリンクから確認）</p>;
+  if (game.quotes.length === 0) return <p className="unpriced">価格未取得（各サイトのリンクから確認）</p>;
+  const storeQuotes = game.quotes.filter((q) => q.site_id !== REFERENCE_SITE_ID);
+  const referenceQuotes = game.quotes.filter((q) => q.site_id === REFERENCE_SITE_ID);
+  const scale = Math.max(best ?? 0, ...referenceQuotes.map((q) => q.price_yen), 1);
   return (
     <ul className="price-bars">
-      {game.quotes.map((quote) => (
+      {storeQuotes.map((quote) => (
         <li key={quote.site_id} className={quote.price_yen === best ? "best" : ""}>
           <span className="site-name">{quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}</span>
           <span className="bar-track">
-            <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / best) * 100)}%`, background: SITE_COLORS[quote.site_id] ?? "var(--muted)" }} />
+            <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / scale) * 100)}%`, background: SITE_COLORS[quote.site_id] ?? "var(--muted)" }} />
           </span>
           <a href={quote.source_url} target="_blank" rel="noopener noreferrer">
             {yen(quote.price_yen)}
           </a>
-          {quote.price_yen === best && game.quotes.length > 1 && <span className="best-badge">最高</span>}
-          {game.quotes.length > 1 && quote.price_yen < best && (
+          {quote.price_yen === best && storeQuotes.length > 1 && <span className="best-badge">最高</span>}
+          {best !== null && storeQuotes.length > 1 && quote.price_yen < best && (
             <span className="diff">-{yen(best - quote.price_yen)}</span>
           )}
         </li>
       ))}
+      {referenceQuotes.map((quote) => (
+        <li key={quote.site_id} className="reference">
+          <span className="site-name">{quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}</span>
+          <span className="bar-track">
+            <span className="bar reference-bar" style={{ width: `${Math.max(4, (quote.price_yen / scale) * 100)}%` }} />
+          </span>
+          <a href={quote.source_url} target="_blank" rel="noopener noreferrer">
+            {yen(quote.price_yen)}
+          </a>
+          <span className="reference-badge">参考</span>
+        </li>
+      ))}
     </ul>
+  );
+}
+
+
+/** Original mascot illustrations drawn from scratch as inline SVG:
+ *  a blue droplet monster and a small hero (no official artwork). */
+function SlimeMascot() {
+  return (
+    <svg className="mascot mascot-slime" viewBox="0 0 100 92" aria-hidden="true" focusable="false">
+      <path d="M50 4 C58 22 88 38 88 62 C88 80 72 88 50 88 C28 88 12 80 12 62 C12 38 42 22 50 4 Z"
+        fill="#3aa7e8" stroke="#1c1a17" strokeWidth="4" strokeLinejoin="round" />
+      <ellipse cx="34" cy="42" rx="9" ry="14" fill="#bfe6fb" opacity="0.85" transform="rotate(-18 34 42)" />
+      <circle cx="38" cy="60" r="4.5" fill="#1c1a17" />
+      <circle cx="62" cy="60" r="4.5" fill="#1c1a17" />
+      <path d="M42 70 Q50 77 58 70" fill="none" stroke="#1c1a17" strokeWidth="3.5" strokeLinecap="round" />
+      <ellipse cx="27" cy="69" rx="6" ry="3.5" fill="#f6a8c1" opacity="0.9" />
+      <ellipse cx="73" cy="69" rx="6" ry="3.5" fill="#f6a8c1" opacity="0.9" />
+    </svg>
+  );
+}
+
+function HeroMascot() {
+  return (
+    <svg className="mascot mascot-hero" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      {/* cape */}
+      <path d="M28 52 L14 92 L40 92 L38 58 Z" fill="#d64541" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
+      {/* tunic */}
+      <path d="M36 54 L64 54 L70 92 L30 92 Z" fill="#2e6db4" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
+      <rect x="34" y="72" width="32" height="7" fill="#8a5a2b" stroke="#1c1a17" strokeWidth="3" />
+      <rect x="46" y="72" width="9" height="7" fill="#f5c542" stroke="#1c1a17" strokeWidth="2.5" />
+      {/* sword */}
+      <path d="M74 44 L90 14 L95 18 L82 50 Z" fill="#dfe6ee" stroke="#1c1a17" strokeWidth="3" strokeLinejoin="round" />
+      <rect x="68" y="46" width="16" height="5" rx="2" fill="#f5c542" stroke="#1c1a17" strokeWidth="2.5" transform="rotate(38 76 48)" />
+      {/* face */}
+      <circle cx="50" cy="38" r="19" fill="#ffd9b3" stroke="#1c1a17" strokeWidth="3.5" />
+      {/* spiky hair */}
+      <path d="M31 36 L28 18 L40 27 L44 12 L52 24 L60 11 L64 25 L73 18 L69 37 Q50 26 31 36 Z"
+        fill="#6b4226" stroke="#1c1a17" strokeWidth="3.5" strokeLinejoin="round" />
+      {/* circlet */}
+      <path d="M33 33 Q50 25 67 33" fill="none" stroke="#f5c542" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="50" cy="29" r="4" fill="#e63946" stroke="#1c1a17" strokeWidth="2" />
+      <circle cx="43" cy="41" r="2.6" fill="#1c1a17" />
+      <circle cx="57" cy="41" r="2.6" fill="#1c1a17" />
+      <path d="M45 48 Q50 52 55 48" fill="none" stroke="#1c1a17" strokeWidth="2.8" strokeLinecap="round" />
+      <ellipse cx="36" cy="47" rx="4.5" ry="2.6" fill="#f6a8c1" opacity="0.9" />
+      <ellipse cx="64" cy="47" rx="4.5" ry="2.6" fill="#f6a8c1" opacity="0.9" />
+    </svg>
   );
 }
 
@@ -117,8 +186,8 @@ function PriceBars({ game }: { game: Game }) {
  */
 function LoadingScreen() {
   return (
-    <div className="loading-screen" role="status" aria-live="polite" aria-label="ページをリロードしています">
-      <p className="loading-caption">ページをリロードしています</p>
+    <div className="loading-screen" role="status" aria-live="polite" aria-label="ページを読み込んでいます">
+      <p className="loading-caption">ページを読み込んでいます</p>
       <svg className="loading-hedgehog" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
         {/* speed lines trailing behind the spin */}
         <g className="loading-speed-lines" stroke="#12808a" strokeWidth="6" strokeLinecap="round">
@@ -177,6 +246,8 @@ export default function App() {
     parseStoredStringArray(localStorage.getItem("kaitori-recent")),
   );
   const [page, setPage] = useState(1);
+  const [copied, setCopied] = useState<"top" | "filtered" | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const PAGE_SIZE = 50;
   const [queryInput, setQueryInput] = useState(filters.query);
 
@@ -198,6 +269,11 @@ export default function App() {
   useEffect(() => {
     setPage(1);
   }, [filters]);
+
+  useEffect(() => {
+    // Switching titles via 近いタイトル starts the dialog from the top.
+    if (selected) dialogRef.current?.scrollTo({ top: 0 });
+  }, [selected]);
 
   useEffect(() => {
     if (!selected) return;
@@ -254,6 +330,19 @@ export default function App() {
   );
   const years = games.map((g) => g.year).filter((y): y is number => y !== null);
 
+  const copyUrl = async (kind: "top" | "filtered", url: string) => {
+    try {
+      await navigator.clipboard?.writeText(url);
+      setCopied(kind);
+      window.setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setCopied(null);
+    }
+  };
+  const copyShareUrl = () =>
+    copyUrl("top", `${window.location.origin}${window.location.pathname}`);
+  const copyFilteredUrl = () => copyUrl("filtered", window.location.href);
+
   const openDetail = (game: Game) => {
     setSelected(game);
     setRecent((prev) => {
@@ -272,6 +361,8 @@ export default function App() {
         <header className="site-header">
           <div>
             <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
+            <span className="header-cloud header-cloud-a" aria-hidden="true" />
+            <span className="header-cloud header-cloud-b" aria-hidden="true" />
             <div className="platform-stripe" aria-hidden="true">
               {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
                 <span key={name} style={{ background: color }} title={name} />
@@ -290,6 +381,8 @@ export default function App() {
       <header className="site-header">
         <div>
           <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
+          <span className="header-cloud header-cloud-a" aria-hidden="true" />
+          <span className="header-cloud header-cloud-b" aria-hidden="true" />
           <div className="platform-stripe" aria-hidden="true">
             {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
               <span key={name} style={{ background: color }} title={name} />
@@ -301,14 +394,20 @@ export default function App() {
       <section className="stats" aria-label="今の買取情報">
         <button type="button" className="stat stat-button" disabled={!hud.top}
           onClick={() => hud.top && openDetail(hud.top)}>
-          <span className="stat-label">最高買取</span>
-          <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
-          <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
+          <SlimeMascot />
+          <span className="stat-text">
+            <span className="stat-label">最高買取</span>
+            <strong>{hud.top ? yen(bestPrice(hud.top) ?? 0) : "—"}</strong>
+            <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
+          </span>
         </button>
         <div className="stat">
-          <span className="stat-label">扱っている件数</span>
-          <strong>{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
-          <span className="stat-sub">レトロから現行まで</span>
+          <HeroMascot />
+          <span className="stat-text">
+            <span className="stat-label">扱っている件数</span>
+            <strong>{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
+            <span className="stat-sub">レトロ作品から最新作品まで</span>
+          </span>
         </div>
       </section>
 
@@ -347,10 +446,11 @@ export default function App() {
           <>
             <ul className="sell-totals">
               {sellTotals.map((row, index) => (
-                <li key={row.siteId} className={index === 0 ? "best" : ""}>
+                <li key={row.siteId} className={!row.isReference && index === 0 ? "best" : row.isReference ? "reference" : ""}>
                   <span className="site-name">{SITE_NAMES[row.siteId] ?? row.siteId}</span>
                   <strong>{yen(row.total)}</strong>
-                  {index === 0 && <span className="best-badge">一番得</span>}
+                  {!row.isReference && index === 0 && <span className="best-badge">一番得</span>}
+                  {row.isReference && <span className="reference-badge">参考</span>}
                   <span className="diff">{row.pricedCount}本分{row.missingCount > 0 ? `・価格なし${row.missingCount}本` : ""}</span>
                 </li>
               ))}
@@ -402,7 +502,7 @@ export default function App() {
                 <li key={game.id}>
                   <button type="button" onClick={() => openDetail(game)}>
                     <span>{game.title}</span>
-                    <span className="suggest-sub">{game.platform}{bestPrice(game) !== null ? ` / ${yen(bestPrice(game) ?? 0)}` : ""}</span>
+                    <span className="suggest-sub">{game.platform}{displayPrice(game) !== null ? ` / ${yen(displayPrice(game) ?? 0)}` : ""}</span>
                   </button>
                 </li>
               ))}
@@ -488,8 +588,6 @@ export default function App() {
           <button type="button" className="chip" aria-pressed={filters.onlyFavorites}
             onClick={() => setFilters({ ...filters, onlyFavorites: !filters.onlyFavorites })}>お気に入りのみ</button>
           <button type="button" className="chip" onClick={() => { setFilters(DEFAULT_FILTERS); setQueryInput(""); }}>リセット</button>
-          <button type="button" className="chip"
-            onClick={() => navigator.clipboard?.writeText(window.location.href)}>共有URLをコピー</button>
           {favorites.size > 0 && (
             <button type="button" className="chip" onClick={clearFavorites}>お気に入りを消す</button>
           )}
@@ -515,21 +613,26 @@ export default function App() {
         const current = Math.min(page, pageCount);
         const from = filtered.length === 0 ? 0 : (current - 1) * PAGE_SIZE + 1;
         const to = Math.min(filtered.length, current * PAGE_SIZE);
-        const windowPages = [...new Set([1, current - 2, current - 1, current, current + 1, current + 2, pageCount])]
-          .filter((n) => n >= 1 && n <= pageCount).sort((a, b) => a - b);
+        const slots = pagerSlots(current, pageCount);
         const pager = (
           <nav className="pager" aria-label="ページ送り">
-            <button type="button" className="chip small" disabled={current <= 1}
-              onClick={() => setPage(current - 1)}>◀ 前へ</button>
-            {windowPages.map((n, i) => (
-              <span key={n} className="pager-item">
-                {i > 0 && windowPages[i - 1] !== n - 1 && <span className="pager-ellipsis">…</span>}
-                <button type="button" className="chip small" aria-current={n === current ? "page" : undefined}
-                  aria-pressed={n === current} onClick={() => setPage(n)}>{n}</button>
-              </span>
-            ))}
-            <button type="button" className="chip small" disabled={current >= pageCount}
-              onClick={() => setPage(current + 1)}>次へ ▶</button>
+            <button type="button" className="chip small pager-nav" disabled={current <= 1}
+              aria-label="前のページ" onClick={() => setPage(current - 1)}>
+              ◀<span className="pager-nav-label"> 前へ</span>
+            </button>
+            {slots.map((slot, i) =>
+              slot === "…" ? (
+                <span key={`ellipsis-${i}`} className="pager-ellipsis" aria-hidden="true">…</span>
+              ) : (
+                <button key={slot} type="button" className="chip small pager-page"
+                  aria-current={slot === current ? "page" : undefined}
+                  aria-label={`${slot}ページ目`} onClick={() => setPage(slot)}>{slot}</button>
+              ),
+            )}
+            <button type="button" className="chip small pager-nav" disabled={current >= pageCount}
+              aria-label="次のページ" onClick={() => setPage(current + 1)}>
+              <span className="pager-nav-label">次へ </span>▶
+            </button>
           </nav>
         );
         return (
@@ -586,8 +689,10 @@ export default function App() {
       })()}
       {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
 
+      {!selected && (
       <button type="button" className="back-to-top" aria-label="トップへ戻る"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>▲</button>
+      )}
       <nav className="bottom-nav" aria-label="ショートカット">
         <a href="#search">検索</a>
         <a href="#platforms">機種</a>
@@ -599,13 +704,43 @@ export default function App() {
         <a href="#sell-list">売りたい{sellGames.length > 0 ? `(${sellGames.length})` : ""}</a>
       </nav>
 
+      <section className="share-panel" aria-label="みんなにおすすめ">
+        <h2 className="band-heading">みんなにおすすめしてね！<span>共有</span></h2>
+        <div className="share-box">
+          <p>買取価格比較したったーを友だちにも教えてあげよう。</p>
+          <div className="share-actions">
+            <button type="button" className="chip" onClick={copyShareUrl}>
+              {copied === "top" ? "コピーしたよ！" : "トップページのURLをコピー"}
+            </button>
+            <button type="button" className="chip" onClick={copyFilteredUrl}>
+              {copied === "filtered" ? "コピーしたよ！" : "今の絞り込み条件のURLをコピー"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="share-panel" aria-label="お問い合わせ">
+        <h2 className="band-heading">お問い合わせ<span>メール</span></h2>
+        <div className="share-box">
+          <p>不具合や価格の間違いなど、気づいたことがあればメールで教えてね。</p>
+          <div className="share-actions">
+            <a className="chip contact-link"
+              href="mailto:urase0907@gmail.com?subject=%E8%B2%B7%E5%8F%96%E4%BE%A1%E6%A0%BC%E6%AF%94%E8%BC%83%E3%81%97%E3%81%9F%E3%81%A3%E3%81%9F%E3%83%BC%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6&body=%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B%E5%86%85%E5%AE%B9%3A%0A">
+              urase0907@gmail.com 宛にメールする
+            </a>
+          </div>
+          <p className="contact-note">時間帯によっては対応が遅れる場合がございます。</p>
+        </div>
+      </section>
+
       <footer className="site-footer">
-        価格出典: ふるいち / ブックオフ / ネットオフ ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
+        価格出典: ふるいち / ブックオフ / ネットオフ / ブックオフ宅配（参考） ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
       </footer>
 
       {selected && (
         <div className="dialog-backdrop" role="presentation" onClick={() => setSelected(null)}>
           <div
+            ref={dialogRef}
             className="dialog"
             role="dialog"
             aria-modal="true"
@@ -638,13 +773,13 @@ export default function App() {
                 <ul className="history">
                   {history[selected.id]!.map((point, index) => (
                     <li key={index}>
-                      {dateLabel(point.fetched_at)} / {point.site_id} / {yen(point.price_yen)}
+                      {dateLabel(point.fetched_at)} / {SITE_NAMES[point.site_id] ?? point.site_id} / {yen(point.price_yen)}
                     </li>
                   ))}
                 </ul>
               </>
             )}
-            <p className="recent">
+            <p className="dialog-actions">
               <button type="button" className="chip" aria-pressed={sellList.has(selected.id)}
                 onClick={() => toggleSell(selected.id)}>
                 {sellList.has(selected.id) ? "売りたい ✓" : "売りたいリストに追加"}
@@ -660,7 +795,7 @@ export default function App() {
                 <p className="recent">
                   {relatedGames(games, selected).map((game) => (
                     <button key={game.id} type="button" className="chip small" onClick={() => openDetail(game)}>
-                      {game.title}（{game.platform}）{bestPrice(game) !== null ? ` ${yen(bestPrice(game) ?? 0)}` : ""}
+                      {game.title}（{game.platform}）{displayPrice(game) !== null ? ` ${yen(displayPrice(game) ?? 0)}` : ""}
                     </button>
                   ))}
                 </p>

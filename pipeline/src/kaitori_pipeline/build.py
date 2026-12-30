@@ -51,6 +51,7 @@ from .scrapers import (
     Listing,
     PoliteClient,
     scrape_bookoff,
+    scrape_bookoff_takuhai_all,
     scrape_furu1_all,
     scrape_netoff_all,
 )
@@ -132,14 +133,26 @@ def infer_platform_from_title(title: str) -> str | None:
 
 # Hardware / accessory listings that leak in under a software platform
 # heading (e.g. furuichi lists PS5 consoles under the "PS5" heading).
-# Narrow on purpose: software bundles like "ダブルパック" or
-# "【ゲート本体・シール付】…" (a toy bundled with the game) stay.
+# Narrow on purpose: software bundles like "ダブルパック", controller
+# bundles ("太鼓の達人 同梱版") or "【ゲート本体・シール付】…"
+# (a toy bundled with the game) stay.
+# Console listings often drop the word 本体 entirely and lead with the
+# storage capacity or model instead: "Pro 1TB黒 モンハンWIBスターター",
+# "500GB黒 …", "黒250GB+Kinect同梱…", "白256MB内蔵 アーケード".
+# A capacity figure (TB/GB/MB, not followed by a letter so "2 GBA"
+# stays software) only appears on consoles in these lists.
 _HARDWARE_TITLE = re.compile(
     r"本体付|本体同梱|ハードセット|本体セット|周辺機器"
     r"|本体(?=[\s　0-9(（白黒]|$|CFI|同梱|付|セット|パック|\+)"
+    r"|^本体|(?<![ァ-ヶー])本体(?=[ァ-ヶー])"
     r"|本体スケルトン|セガサターン本体|ミニ 本体|レトロフリーク"
     r"|(?:SP|Dreamcast|ドリームキャスト|ゲームボーイ[^\s　]*|ニンテンドー[^\s　]*|プレイステーション[^\s　]*)本体"
-    r"|\bCFIJ?\d{4,}\b"
+    r"|\bCFIJ?\d{4,}\b|\bCUH\d{4,}\b|CUH\d"
+    r"|\d+\s*(?:TB|GB|MB)(?![A-Za-z])"
+    r"|^Pro(?=[\s　0-9ァ-ヶー])"  # PS4 Pro console bundles ("Pro 1TB…", "Proレッド…同梱版")
+    r"|(?:ゲームボーイミクロ|ゲームボーイアドバンスSP|GBASP|SP)同梱"
+    r"|シャア専用カラー"
+    r"|Move\s*スターター"
     r"|コントローラー?$"
 )
 
@@ -161,6 +174,10 @@ def listing_platform(listing: Listing) -> str | None:
                 return infer_platform_from_title(listing.title) or "レトロ"
             return platform
         return infer_platform_from_title(listing.title)
+    if listing.site_id == "bookoff-takuhai":
+        if hint == "レトロ":
+            return infer_platform_from_title(listing.title) or "レトロ"
+        return hint or infer_platform_from_title(listing.title)
     if listing.site_id == "bookoff":
         if hint in BOOKOFF_PLATFORM_NFKC:
             return BOOKOFF_PLATFORM_NFKC[hint]
@@ -198,7 +215,13 @@ def to_quote(listing: Listing, record_title: str) -> PriceQuote:
     return PriceQuote(
         site_id=listing.site_id,
         price_yen=listing.price_yen,
-        condition="限定版・セット等" if is_limited_edition(listing.title) else "通常版・完品想定",
+        condition=(
+            "参考価格（宅配買取・店舗価格とは別）"
+            if listing.site_id == "bookoff-takuhai"
+            else "限定版・セット等"
+            if is_limited_edition(listing.title)
+            else "通常版・完品想定"
+        ),
         source_title=listing.title if listing.title != record_title else None,
         source_url=listing.url,
     )
@@ -236,7 +259,10 @@ def fetch_all(
         print(f"{name} listings: {len(listings)}", flush=True)
         return name, listings
 
-    jobs = [("bookoff", lambda c: scrape_bookoff(c))]
+    jobs = [
+        ("bookoff", lambda c: scrape_bookoff(c)),
+        ("bookoff-takuhai", lambda c: scrape_bookoff_takuhai_all(c)),
+    ]
     if not skip_furu1:
         jobs.append(("furuichi", lambda c: scrape_furu1_all(c, max_pages=furu1_pages)))
     if not skip_netoff:
@@ -267,7 +293,7 @@ def build_records(
         quotes: list[PriceQuote] = []
         image_url: str | None = None
         image_credit: str | None = None
-        for site_id in ("furuichi", "bookoff", "netoff"):
+        for site_id in ("furuichi", "bookoff", "netoff", "bookoff-takuhai"):
             candidates = grouped.get(site_id, {}).get(entry.platform, []) + grouped.get(
                 site_id, {}
             ).get("レトロ", [])
@@ -277,7 +303,11 @@ def build_records(
                 if best.image_url and not image_url:
                     image_url = best.image_url
                     image_credit = (
-                        "画像: ブックオフ公式リスト" if site_id == "bookoff" else "画像: ネットオフ"
+                        "画像: ブックオフ公式リスト"
+                        if site_id == "bookoff"
+                        else "画像: ブックオフ宅配買取"
+                        if site_id == "bookoff-takuhai"
+                        else "画像: ネットオフ"
                     )
         record = GameRecord(
             id=entry.id,
@@ -299,7 +329,7 @@ def build_records(
     #    then bookoff. Exact normalized title+platform merges only.
     merged = 0
     skipped = 0
-    for site_id in ("netoff", "furuichi", "bookoff"):
+    for site_id in ("netoff", "furuichi", "bookoff", "bookoff-takuhai"):
         for listing in by_site.get(site_id, []):
             platform = listing_platform(listing)
             if platform is None:
@@ -329,6 +359,8 @@ def build_records(
                         if site_id == "netoff" and listing.image_url
                         else "画像: ブックオフ公式リスト"
                         if site_id == "bookoff" and listing.image_url
+                        else "画像: ブックオフ宅配買取"
+                        if site_id == "bookoff-takuhai" and listing.image_url
                         else None
                     ),
                     quotes=[],
@@ -341,7 +373,11 @@ def build_records(
                 if not record.image_url and listing.image_url:
                     record.image_url = listing.image_url
                     record.image_credit = (
-                        "画像: ネットオフ" if site_id == "netoff" else "画像: ブックオフ公式リスト"
+                        "画像: ネットオフ"
+                        if site_id == "netoff"
+                        else "画像: ブックオフ宅配買取"
+                        if site_id == "bookoff-takuhai"
+                        else "画像: ブックオフ公式リスト"
                     )
             record.quotes.append(to_quote(listing, record.title))
             record.quotes.sort(key=lambda q: -q.price_yen)
@@ -360,10 +396,18 @@ def select_records(records: list[GameRecord], max_records: int) -> list[GameReco
     for record in bulk:
         by_platform[record.platform].append(record)
     for platform_records in by_platform.values():
-        platform_records.sort(
-            key=lambda r: (len(r.quotes), max((q.price_yen for q in r.quotes), default=0)),
-            reverse=True,
-        )
+        def rank(r: GameRecord) -> tuple[int, int, int]:
+            store = [q.price_yen for q in r.quotes if q.site_id != "bookoff-takuhai"]
+            reference = [q.price_yen for q in r.quotes if q.site_id == "bookoff-takuhai"]
+            # Store-priced and multi-site records first; a reference price
+            # alone never outranks a store price.
+            return (
+                len(store),
+                len(r.quotes),
+                max(store) if store else max(reference, default=0),
+            )
+
+        platform_records.sort(key=rank, reverse=True)
     selected = list(catalog)
     # Round-robin across platforms so small platforms are not crowded out.
     queues = [records_ for records_ in by_platform.values() if records_]

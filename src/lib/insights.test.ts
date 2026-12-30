@@ -30,10 +30,21 @@ describe("sellSiteTotals", () => {
       game({ id: "b", quotes: [quote("netoff", 500)] }),
     ];
     expect(sellSiteTotals(games, ["netoff", "furuichi"])).toEqual([
-      { siteId: "netoff", total: 1500, pricedCount: 2, missingCount: 0 },
-      { siteId: "furuichi", total: 800, pricedCount: 1, missingCount: 1 },
+      { siteId: "netoff", isReference: false, total: 1500, pricedCount: 2, missingCount: 0 },
+      { siteId: "furuichi", isReference: false, total: 800, pricedCount: 1, missingCount: 1 },
     ]);
     expect(bestPriceTotal(games)).toBe(1500);
+  });
+
+  it("keeps the reference row last and out of best-price totals", () => {
+    const games = [
+      game({ id: "a", quotes: [quote("netoff", 1000), quote("bookoff-takuhai", 9000)] }),
+    ];
+    const rows = sellSiteTotals(games, ["bookoff-takuhai", "netoff"]);
+    expect(rows.map((r) => r.siteId)).toEqual(["netoff", "bookoff-takuhai"]);
+    expect(rows[1]?.isReference).toBe(true);
+    expect(bestPriceTotal(games)).toBe(1000);
+    expect(hudInsights(games).top?.id).toBe("a");
   });
 });
 
@@ -47,7 +58,9 @@ describe("relatedGames / sortPlatforms", () => {
     ];
     expect(relatedGames(games, target)[0]?.id).toBe("s");
   });
-  it("orders platforms by era", () => {
-    expect(sortPlatforms(["Switch", "FC", "PS5", "SFC"])).toEqual(["FC", "SFC", "Switch", "PS5"]);
+  it("orders platforms newest first", () => {
+    expect(sortPlatforms(["Switch", "FC", "PS5", "SFC", "Switch 2"])).toEqual([
+      "Switch 2", "PS5", "Switch", "SFC", "FC",
+    ]);
   });
 });

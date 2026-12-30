@@ -47,13 +47,29 @@ export function normalizeSearch(text: string): string {
 const haystackCache = new WeakMap<Game, string>();
 const bestPriceCache = new WeakMap<Game, number | null>();
 
+/** ブックオフ宅配（参考）: reference prices, never mixed into best/sort. */
+export const REFERENCE_SITE_ID = "bookoff-takuhai";
+
+/** Highest store buyback price. Reference prices are excluded so the
+ *  最高 highlight, HUD, featured ranking and price sort stay store-only. */
 export function bestPrice(game: Game): number | null {
   const cached = bestPriceCache.get(game);
   if (cached !== undefined) return cached;
-  const best =
-    game.quotes.length === 0 ? null : Math.max(...game.quotes.map((q) => q.price_yen));
+  const store = game.quotes.filter((q) => q.site_id !== REFERENCE_SITE_ID);
+  const best = store.length === 0 ? null : Math.max(...store.map((q) => q.price_yen));
   bestPriceCache.set(game, best);
   return best;
+}
+
+/** Reference (takuhai) price, if any. */
+export function referencePrice(game: Game): number | null {
+  const quote = game.quotes.find((q) => q.site_id === REFERENCE_SITE_ID);
+  return quote ? quote.price_yen : null;
+}
+
+/** Price shown for a title: store best, else the reference price. */
+export function displayPrice(game: Game): number | null {
+  return bestPrice(game) ?? referencePrice(game);
 }
 
 function haystack(game: Game): string {
@@ -94,8 +110,8 @@ export function applyFilters(games: Game[], rawFilters: Filters, favorites: Set<
     // still shows up when that filter is unset.
     if (filters.yearFrom !== null && (game.year === null || game.year < filters.yearFrom)) return false;
     if (filters.yearTo !== null && (game.year === null || game.year > filters.yearTo)) return false;
-    const best = bestPrice(game);
-    if (filters.onlyPriced && best === null) return false;
+    const best = displayPrice(game);
+    if (filters.onlyPriced && game.quotes.length === 0) return false;
     if (filters.priceMin !== null && (best === null || best < filters.priceMin)) return false;
     if (filters.priceMax !== null && (best === null || best > filters.priceMax)) return false;
     if (filters.onlyFavorites && !favorites.has(game.id)) return false;

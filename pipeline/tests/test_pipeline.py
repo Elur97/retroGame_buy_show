@@ -124,6 +124,34 @@ def test_listing_platform_inference() -> None:
     assert listing_platform(retro) == "SFC"
 
 
+def test_hardware_titles_without_hontai_word() -> None:
+    from kaitori_pipeline.build import is_hardware_title
+
+    # Console listings that lead with capacity/model instead of 本体.
+    for title in (
+        "Ｐｒｏ　１ＴＢ黒　モンハンＷＩＢスターター",
+        "５００ＧＢ黒　モンハンＷＩＢスターターパ",
+        "Ｐｒｏレッドデッドリデンプション２同梱版",
+        "Ｐｒｏ　１ＴＢホワイトＣＵＨ７２００",
+        "黒２５０ＧＢ＋Ｋｉｎｅｃｔ同梱ソ",
+        "白２５６ＭＢ内蔵　アーケード",
+        "Ｗｉｉ本体スーパーマリオ２５周年モデル",
+        "マザー３　ゲームボーイミクロ同梱版",
+        "キングダムハーツＳＰ同梱版",
+    ):
+        assert is_hardware_title(title), title
+    # Software stays: double packs, controller bundles, Kinect games,
+    # and titles where GB is part of "GBA".
+    for title in (
+        "ポケットモンスター　サン・ムーン　ダブルパック",
+        "太鼓の達人　セッションでドドンがドン！　同梱版",
+        "Ｋｉｎｅｃｔスポーツ　シーズン２",
+        "ハムスター物語２　ＧＢＡ",
+        "【ゲート本体・シール付】冒険遊記プラスターワールド",
+    ):
+        assert not is_hardware_title(title), title
+
+
 def test_select_records_round_robin() -> None:
     from kaitori_pipeline.build import select_records
     from kaitori_pipeline.models import GameRecord, PriceQuote
@@ -149,3 +177,26 @@ def test_parse_furu1_platform_heading() -> None:
     from kaitori_pipeline.build import listing_platform
 
     assert listing_platform(listings[0]) == "Switch"
+
+
+def test_parse_bookoff_takuhai() -> None:
+    from kaitori_pipeline.scrapers import parse_bookoff_takuhai
+
+    html = """<ul><li class="productList__item">
+    <div class="productList__checkboxArea"><input type="checkbox" value="0021058365"></div>
+    <img class="productList__image" src="https://content.bookoff.co.jp/goodsimages/LL/002105/0021058365LL.jpg">
+    <div class="productList__title">ゼルダの伝説 時のオカリナ</div>
+    <div class="productList__publisher">Nintendo Switch 2</div>
+    <div class="productList__priceNum">4,000円</div>
+    <div class="productList__release">発売：2026/11/05</div></li>
+    <li class="productList__item">
+    <div class="productList__title">価格なしタイトル</div>
+    <div class="productList__priceNum">--- 円</div></li></ul>"""
+    listings = parse_bookoff_takuhai(
+        html, "https://sell.bookoff.co.jp/online/search/genre/5130?p=1", "Switch 2"
+    )
+    assert len(listings) == 1  # "--- 円" (no reference price) is skipped
+    assert listings[0].site_id == "bookoff-takuhai"
+    assert listings[0].price_yen == 4000
+    assert listings[0].platform_hint == "Switch 2"
+    assert listings[0].release_year == 2026

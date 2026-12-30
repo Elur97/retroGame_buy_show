@@ -1,8 +1,11 @@
 import type { Game } from "./data";
-import { bestPrice } from "./filter";
+import { bestPrice, REFERENCE_SITE_ID } from "./filter";
 
-/** Hardware/bundles never headline the HUD or featured ranking. */
-export const HARDWARE_RE = /本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d/;
+/** Hardware/bundles never headline the HUD or featured ranking.
+ *  Capacity figures (1TB/500GB/256MB) mark console listings that drop
+ *  the word 本体; the lookahead keeps "2 GBA" software titles in. */
+export const HARDWARE_RE =
+  /本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d|CUH\d|\d+\s*(?:TB|GB|MB)(?![A-Za-z])|^Pro(?=[\s　0-9ァ-ヶー])/;
 export const isSoftware = (game: Game) => !HARDWARE_RE.test(game.title);
 
 export interface HudInsights {
@@ -23,6 +26,7 @@ export function hudInsights(games: Game[]): HudInsights {
 
 export interface SellSiteTotal {
   siteId: string;
+  isReference: boolean;
   total: number;
   pricedCount: number;
   missingCount: number;
@@ -43,9 +47,17 @@ export function sellSiteTotals(games: Game[], siteIds: string[]): SellSiteTotal[
           pricedCount += 1;
         }
       }
-      return { siteId, total, pricedCount, missingCount: games.length - pricedCount };
+      return {
+        siteId,
+        isReference: siteId === REFERENCE_SITE_ID,
+        total,
+        pricedCount,
+        missingCount: games.length - pricedCount,
+      };
     })
-    .sort((a, b) => b.total - a.total);
+    // Store sites ranked by total; the reference row always goes last so
+    // it can never read as "一番得".
+    .sort((a, b) => Number(a.isReference) - Number(b.isReference) || b.total - a.total);
 }
 
 /** Sum of each title's best quote (the optimistic ceiling for a list). */
@@ -72,11 +84,12 @@ export function relatedGames(games: Game[], target: Game, limit = 6): Game[] {
     .map((entry) => entry.game);
 }
 
-/** Console release-era order for the cartridge shelf (oldest first). */
+/** Cartridge shelf order: newest consoles first (Switch 2 on the left). */
 export const PLATFORM_ORDER = [
-  "FC", "PCE", "MD", "GB", "SFC", "SS", "PS1", "N64", "DC", "GBA", "GC",
-  "PS2", "Xbox", "DS", "PSP", "Xbox 360", "PS3", "Wii", "3DS", "PS Vita",
-  "Wii U", "PS4", "Xbox One", "Switch", "PS5", "Switch 2", "PC", "レトロ",
+  "Switch 2", "Xbox Series", "PS5", "Switch", "Xbox One", "PS4", "Wii U",
+  "PS Vita", "3DS", "Wii", "PS3", "Xbox 360", "PSP", "DS", "Xbox", "PS2",
+  "GC", "GBA", "DC", "N64", "ネオジオ", "PS1", "SS", "SFC", "GB", "MD",
+  "PCE", "FC", "PC", "レトロ",
 ];
 export const sortPlatforms = (platforms: string[]) =>
   [...platforms].sort(
