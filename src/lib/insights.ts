@@ -7,21 +7,18 @@ export const isSoftware = (game: Game) => !HARDWARE_RE.test(game.title);
 
 export interface HudInsights {
   top: Game | null;
-  comparableCount: number;
 }
 
 /** Facts a seller actually acts on, computed only from real quotes. */
 export function hudInsights(games: Game[]): HudInsights {
   let top: Game | null = null;
-  let comparableCount = 0;
   for (const game of games) {
-    if (game.quotes.length > 1) comparableCount += 1;
     if (!isSoftware(game)) continue;
     const best = bestPrice(game);
     if (best === null) continue;
     if (!top || best > (bestPrice(top) ?? 0)) top = game;
   }
-  return { top, comparableCount };
+  return { top };
 }
 
 export interface SellSiteTotal {

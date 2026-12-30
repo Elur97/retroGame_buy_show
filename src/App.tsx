@@ -9,7 +9,7 @@ import {
   type Filters,
 } from "./lib/filter";
 import { normalizeSearch } from "./lib/filter";
-import { bestPriceTotal, hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
+import { hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
 const dateLabel = (iso: string) =>
@@ -288,20 +288,10 @@ export default function App() {
           <span className="stat-sub stat-title">{hud.top ? `${hud.top.title}（${hud.top.platform}）` : "取得中"}</span>
         </button>
         <div className="stat">
-          <span className="stat-label">最終更新</span>
-          <strong>{new Date(dataset.generated_at).toLocaleDateString("ja-JP", { month: "numeric", day: "numeric" })}</strong>
-          <span className="stat-sub">{dateLabel(dataset.generated_at)} 時点の価格</span>
+          <span className="stat-label">扱っている件数</span>
+          <strong>{games.length.toLocaleString("ja-JP")}<small>件</small></strong>
+          <span className="stat-sub">レトロから現行まで</span>
         </div>
-        <div className="stat">
-          <span className="stat-label">比較できる</span>
-          <strong>{hud.comparableCount.toLocaleString("ja-JP")}<small>件</small></strong>
-          <span className="stat-sub">複数サイトで価格あり</span>
-        </div>
-        <a className="stat stat-button" href="#sell-list">
-          <span className="stat-label">売りたいリスト</span>
-          <strong>{yen(bestPriceTotal(sellGames))}</strong>
-          <span className="stat-sub">{sellGames.length > 0 ? `${sellGames.length}本・最高価格の合計` : "未登録（行から追加）"}</span>
-        </a>
       </section>
 
 

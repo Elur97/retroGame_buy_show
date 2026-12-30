@@ -120,7 +120,7 @@ h2 { font-size: 21px; font-weight: 900; margin: 40px 0 14px; }
 
 /* ---------- stats: one HUD status bar ---------- */
 .stats {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   background: var(--hud-bg); color: var(--hud-ink);
   border: 3px solid var(--ink); box-shadow: var(--shadow);
   margin: 22px 0 4px;
