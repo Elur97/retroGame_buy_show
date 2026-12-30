@@ -84,17 +84,40 @@ function haystack(game: Game): string {
   return value;
 }
 
+export const MAX_QUERY_LENGTH = 100;
+export const MAX_YEAR = 9999;
+export const MAX_PRICE = 99_999_999; // 8 digits
+
+/** NaN / Infinity / absurd magnitudes from hand-typed input or a crafted
+ *  URL become null or a clamped value, never a poisoned comparison. */
+function sanitizeNumber(value: number | null, max: number): number | null {
+  if (value === null || !Number.isFinite(value)) return null;
+  return Math.min(max, Math.max(0, Math.floor(value)));
+}
+
 /** Swap inverted ranges and clamp negatives so a typo never yields a
  *  mysteriously empty list. */
 export function normalizeFilters(filters: Filters): Filters {
-  const range = (a: number | null, b: number | null): [number | null, number | null] => {
-    const lo = a === null ? null : Math.max(0, Math.floor(a));
-    const hi = b === null ? null : Math.max(0, Math.floor(b));
+  const range = (
+    a: number | null,
+    b: number | null,
+    max: number,
+  ): [number | null, number | null] => {
+    const lo = sanitizeNumber(a, max);
+    const hi = sanitizeNumber(b, max);
     return lo !== null && hi !== null && lo > hi ? [hi, lo] : [lo, hi];
   };
-  const [yearFrom, yearTo] = range(filters.yearFrom, filters.yearTo);
-  const [priceMin, priceMax] = range(filters.priceMin, filters.priceMax);
-  return { ...filters, query: filters.query.trim(), yearFrom, yearTo, priceMin, priceMax };
+  const [yearFrom, yearTo] = range(filters.yearFrom, filters.yearTo, MAX_YEAR);
+  const [priceMin, priceMax] = range(filters.priceMin, filters.priceMax, MAX_PRICE);
+  return {
+    ...filters,
+    // Cap the query so a pasted novel cannot bloat the share URL.
+    query: filters.query.trim().slice(0, MAX_QUERY_LENGTH),
+    yearFrom,
+    yearTo,
+    priceMin,
+    priceMax,
+  };
 }
 
 export function applyFilters(games: Game[], rawFilters: Filters, favorites: Set<string>): Game[] {

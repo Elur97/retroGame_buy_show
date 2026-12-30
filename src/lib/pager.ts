@@ -5,6 +5,12 @@
 export type PagerSlot = number | "…";
 
 export function pagerSlots(current: number, pageCount: number): PagerSlot[] {
+  // NaN / Infinity / negative inputs (crafted URLs, rapid state churn)
+  // degrade to a single page instead of throwing on Array length.
+  if (!Number.isFinite(pageCount) || pageCount < 1) return [1];
+  pageCount = Math.floor(pageCount);
+  if (!Number.isFinite(current)) current = 1;
+  current = Math.floor(current);
   if (pageCount <= 7) {
     return Array.from({ length: Math.max(1, pageCount) }, (_, i) => i + 1);
   }

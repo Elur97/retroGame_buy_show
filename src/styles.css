@@ -809,3 +809,21 @@ input::placeholder { color: var(--muted); }
 .range input { padding-left: 10px; padding-right: 6px; }
 .range input::placeholder { font-size: 12px; letter-spacing: 0; }
 .filters .search input::placeholder { font-size: 12px; letter-spacing: 0; }
+
+/* ---------- search-button filter form ---------- */
+.filter-search-row {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  border-top: 2px dashed var(--line); padding-top: 20px; margin-top: 4px;
+}
+.search-submit {
+  background: var(--teal); color: #fffaf0;
+  padding: 14px 44px; min-height: 54px; font-size: 17px;
+}
+.search-submit:hover { background: var(--teal-deep); }
+.search-submit[aria-pressed="true"] { background: var(--orange); color: #191423; }
+.pending-note { font-size: 13px; font-weight: 800; color: var(--orange-dark); }
+.form-error { font-size: 13px; font-weight: 800; color: var(--red); }
+@media (max-width: 860px) {
+  .search-submit { flex: 1 1 100%; padding: 14px 20px; }
+}

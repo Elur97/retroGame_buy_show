@@ -48,17 +48,28 @@ export const gameSchema = z.object({
   links: z.record(z.string(), safeUrl).default({}),
 });
 
+/** Search templates become hrefs, so they get the same host allowlist as
+ *  every other URL: a javascript: template must never reach the DOM. */
+const safeSearchTemplate = z.string().refine((value) => {
+  try {
+    const url = new URL(value.replace("{kw}", "test"));
+    return url.protocol === "https:" && ALLOWED_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}, "unsafe search URL template");
+
+export const siteSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["scraped", "link-only"]),
+  note: z.string(),
+  search_url_template: safeSearchTemplate,
+});
+
 export const datasetSchema = z.object({
   generated_at: z.string(),
-  sites: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      kind: z.enum(["scraped", "link-only"]),
-      note: z.string(),
-      search_url_template: z.string(),
-    }),
-  ),
+  sites: z.array(siteSchema),
   games: z.array(gameSchema),
 });
 
@@ -66,11 +77,37 @@ export type Game = z.infer<typeof gameSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type Dataset = z.infer<typeof datasetSchema>;
 
-const shardIndexSchema = z.object({
+export const shardIndexSchema = z.object({
   generated_at: z.string(),
   sites: datasetSchema.shape.sites,
-  shards: z.array(z.object({ platform: z.string(), file: z.string(), count: z.number() })),
+  shards: z.array(
+    z.object({
+      platform: z.string(),
+      // Shard names are plain filenames; path traversal never loads.
+      file: z.string().regex(/^games-[a-z0-9-]+\.json$/),
+      count: z.number(),
+    }),
+  ),
 });
+
+/** Duplicate ids / duplicate per-site quotes would break React keys and
+ *  make favorites ambiguous; first occurrence wins. */
+export function dedupeGames(games: Game[]): Game[] {
+  const seen = new Set<string>();
+  const result: Game[] = [];
+  for (const game of games) {
+    if (seen.has(game.id)) continue;
+    seen.add(game.id);
+    const quoteSites = new Set<string>();
+    const quotes = game.quotes.filter((q) => {
+      if (quoteSites.has(q.site_id)) return false;
+      quoteSites.add(q.site_id);
+      return true;
+    });
+    result.push(quotes.length === game.quotes.length ? game : { ...game, quotes });
+  }
+  return result;
+}
 
 /**
  * The dataset is sharded by platform (data/index.json + data/games-*.json)
@@ -99,19 +136,47 @@ export async function loadDataset(): Promise<Dataset> {
     return {
       generated_at: index.generated_at,
       sites: index.sites,
-      games: shardGames.flat(),
+      games: dedupeGames(shardGames.flat()),
     };
   }
   const response = await fetch(`${base}games.json`, { cache: "no-store" });
   if (!response.ok) throw new Error(`games.json: HTTP ${response.status}`);
-  return datasetSchema.parse(await response.json());
+  const dataset = datasetSchema.parse(await response.json());
+  return { ...dataset, games: dedupeGames(dataset.games) };
 }
 
-export async function loadHistory(): Promise<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>> {
+export type PriceHistory = Record<
+  string,
+  { site_id: string; price_yen: number; fetched_at: string }[]
+>;
+
+const historySchema = z.record(
+  z.string(),
+  z.array(
+    z.object({
+      site_id: z.string(),
+      price_yen: z.number().int().nonnegative(),
+      fetched_at: z.string(),
+    }),
+  ),
+);
+
+/** Malformed history degrades to "no history", never a render crash. */
+export function parseHistory(value: unknown): PriceHistory {
+  const parsed = historySchema.safeParse(value);
+  if (!parsed.success) return {};
+  const result: PriceHistory = {};
+  for (const [id, points] of Object.entries(parsed.data)) {
+    result[id] = points.slice(-100);
+  }
+  return result;
+}
+
+export async function loadHistory(): Promise<PriceHistory> {
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}data/history.json`, { cache: "no-store" });
     if (!response.ok) return {};
-    return (await response.json()) as Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>;
+    return parseHistory(await response.json());
   } catch {
     return {};
   }

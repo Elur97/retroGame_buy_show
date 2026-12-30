@@ -6,17 +6,24 @@ import {
   displayPrice,
   REFERENCE_SITE_ID,
   DEFAULT_FILTERS,
+  MAX_QUERY_LENGTH,
   filtersFromSearchParams,
   filtersToSearchParams,
+  normalizeFilters,
   type Filters,
 } from "./lib/filter";
+import { parseStoredStringArray, safeStorageGet, safeStorageSet } from "./lib/storage";
 import { normalizeSearch } from "./lib/filter";
 import { hudInsights, isSoftware, relatedGames, sellSiteTotals, sortPlatforms } from "./lib/insights";
 import { pagerSlots } from "./lib/pager";
 
 const yen = (value: number) => `¥${value.toLocaleString("ja-JP")}`;
-const dateLabel = (iso: string) =>
-  new Date(iso).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+const dateLabel = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? "日時不明"
+    : date.toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
+};
 
 /** Platform colours grounded in each console's own identity (FC red, GB pea-green
  *  screen, Dreamcast orange swirl, Xbox green, PlayStation blue...). Solid fills
@@ -43,30 +50,60 @@ const SITE_NAMES: Record<string, string> = {
   "bookoff-takuhai": "ブックオフ宅配（参考）",
 };
 
-/** Corrupted localStorage must never crash the app: only string arrays count. */
-export function parseStoredStringArray(raw: string | null): string[] {
-  try {
-    const value: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 function useLocalStorageSet(key: string): [Set<string>, (id: string) => void, () => void] {
   const [set, setSet] = useState<Set<string>>(
-    () => new Set(parseStoredStringArray(localStorage.getItem(key))),
+    () => new Set(parseStoredStringArray(safeStorageGet(key))),
   );
   const toggle = (id: string) =>
     setSet((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      localStorage.setItem(key, JSON.stringify([...next]));
+      // Quota / private-mode failures degrade to in-memory only.
+      safeStorageSet(key, JSON.stringify([...next]));
       return next;
     });
-  const clear = () => { setSet(new Set()); localStorage.setItem(key, "[]"); };
+  const clear = () => { setSet(new Set()); safeStorageSet(key, "[]"); };
   return [set, toggle, clear];
+}
+
+/** Filter form state: numeric fields stay strings while typing so partial
+ *  input ("199") is representable and validated on search. */
+interface DraftFilters extends Omit<Filters, "yearFrom" | "yearTo" | "priceMin" | "priceMax"> {
+  yearFrom: string;
+  yearTo: string;
+  priceMin: string;
+  priceMax: string;
+}
+
+const toDraft = (filters: Filters): DraftFilters => ({
+  ...filters,
+  yearFrom: filters.yearFrom?.toString() ?? "",
+  yearTo: filters.yearTo?.toString() ?? "",
+  priceMin: filters.priceMin?.toString() ?? "",
+  priceMax: filters.priceMax?.toString() ?? "",
+});
+
+/** Digits only, capped length: 発売年 is 4 digits, price is 8 digits. */
+const digitsOnly = (value: string, maxLength: number) =>
+  value.replace(/[^0-9]/g, "").slice(0, maxLength);
+
+function draftToFilters(draft: DraftFilters): { filters: Filters } | { error: string } {
+  for (const [label, value] of [["発売年（から）", draft.yearFrom], ["発売年（まで）", draft.yearTo]] as const) {
+    if (value !== "" && value.length !== 4) {
+      return { error: `${label}は4桁の年で入力してください（例: 1995）` };
+    }
+  }
+  const num = (value: string) => (value === "" ? null : Number(value));
+  return {
+    filters: normalizeFilters({
+      ...draft,
+      yearFrom: num(draft.yearFrom),
+      yearTo: num(draft.yearTo),
+      priceMin: num(draft.priceMin),
+      priceMax: num(draft.priceMax),
+    }),
+  };
 }
 
 /** Package-art placeholder drawn with CSS when no licensed image is available. */
@@ -329,39 +366,68 @@ export default function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [history, setHistory] = useState<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>>({});
   const [error, setError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  // `filters` is what the list shows; `draft` is what the form edits.
+  // Nothing re-filters until 検索 (or Enter) applies the draft.
   const [filters, setFilters] = useState<Filters>(() =>
     filtersFromSearchParams(new URLSearchParams(window.location.search)),
   );
+  const [draft, setDraft] = useState<DraftFilters>(() => toDraft(filters));
+  const [formError, setFormError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Game | null>(null);
   const [favorites, toggleFavorite, clearFavorites] = useLocalStorageSet("kaitori-favorites");
   const [sellList, toggleSell, clearSellList] = useLocalStorageSet("kaitori-sell-list");
   const [recent, setRecent] = useState<string[]>(() =>
-    parseStoredStringArray(localStorage.getItem("kaitori-recent")),
+    parseStoredStringArray(safeStorageGet("kaitori-recent")).slice(0, 8),
   );
   const [page, setPage] = useState(1);
-  const [copied, setCopied] = useState<"top" | "filtered" | null>(null);
+  const [copied, setCopied] = useState<"top" | "filtered" | "failed" | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const PAGE_SIZE = 50;
-  const [queryInput, setQueryInput] = useState(filters.query);
 
   useEffect(() => {
-    loadDataset().then(setDataset).catch((e: Error) => setError(e.message));
-    loadHistory().then(setHistory);
-  }, []);
+    let cancelled = false;
+    setError(null);
+    loadDataset()
+      .then((data) => { if (!cancelled) setDataset(data); })
+      .catch((e: Error) => { if (!cancelled) setError(e.message); });
+    loadHistory().then((data) => { if (!cancelled) setHistory(data); });
+    return () => { cancelled = true; };
+  }, [loadAttempt]);
 
-
-  // Debounce the search box so filtering thousands of records does not run
-  // on every keystroke.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setFilters((prev) => (prev.query === queryInput ? prev : { ...prev, query: queryInput }));
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [queryInput]);
-
-  useEffect(() => {
+  const applyDraft = () => {
+    const result = draftToFilters(draft);
+    if ("error" in result) {
+      setFormError(result.error);
+      return;
+    }
+    setFormError(null);
+    setFilters(result.filters);
+    setDraft(toDraft(result.filters)); // reflect swapped/clamped ranges
     setPage(1);
-  }, [filters]);
+  };
+
+  const resetFilters = () => {
+    setFilters(DEFAULT_FILTERS);
+    setDraft(toDraft(DEFAULT_FILTERS));
+    setFormError(null);
+    setPage(1);
+  };
+
+  /** Platform tiles apply immediately (they are navigation, not form
+   *  input), keeping any other unapplied draft edits pending. */
+  const applyPlatform = (platform: string) => {
+    setFilters((prev) => ({ ...prev, platform }));
+    setDraft((prev) => ({ ...prev, platform }));
+    setPage(1);
+  };
+
+  const hasPendingChanges = useMemo(() => {
+    const result = draftToFilters(draft);
+    if ("error" in result) return true;
+    return filtersToSearchParams(result.filters).toString() !==
+      filtersToSearchParams(filters).toString();
+  }, [draft, filters]);
 
   useEffect(() => {
     // Switching titles via 近いタイトル starts the dialog from the top.
@@ -372,17 +438,53 @@ export default function App() {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Lock background scroll and move focus into the dialog.
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.querySelector<HTMLElement>(".dialog-close")?.focus();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [selected]);
 
   useEffect(() => {
     const params = filtersToSearchParams(filters);
     const query = params.toString();
-    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+    try {
+      window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+    } catch {
+      // A rejected replaceState must never break filtering.
+    }
   }, [filters]);
+
+  // Back/forward: re-apply whatever the URL now says.
+  useEffect(() => {
+    const onPopState = () => {
+      const next = filtersFromSearchParams(new URLSearchParams(window.location.search));
+      setFilters((prev) => {
+        if (filtersToSearchParams(prev).toString() === filtersToSearchParams(next).toString()) {
+          return prev;
+        }
+        setDraft(toDraft(next));
+        setFormError(null);
+        setPage(1);
+        return next;
+      });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const games = dataset?.games ?? [];
   const filtered = useMemo(() => applyFilters(games, filters, favorites), [games, filters, favorites]);
+
+  // If the list shrinks under the current page (e.g. un-favoriting while
+  // お気に入りのみ), settle on the last real page instead of a phantom one.
+  useEffect(() => {
+    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (page > pageCount) setPage(pageCount);
+  }, [filtered.length, page]);
   const platforms = useMemo(() => sortPlatforms([...new Set(games.map((g) => g.platform))]), [games]);
   const hud = useMemo(() => hudInsights(games), [games]);
   const sellGames = useMemo(() => games.filter((g) => sellList.has(g.id)), [games, sellList]);
@@ -390,14 +492,19 @@ export default function App() {
     () => sellSiteTotals(sellGames, dataset?.sites.filter((s) => s.kind === "scraped").map((s) => s.id) ?? []),
     [sellGames, dataset],
   );
+  // Pre-normalized titles so suggestion typing never re-normalizes 15k rows.
+  const normalizedTitles = useMemo(
+    () => new Map(games.map((g) => [g.id, normalizeSearch(g.title)])),
+    [games],
+  );
   const suggestions = useMemo(() => {
-    const q = normalizeSearch(queryInput.trim());
+    const q = normalizeSearch(draft.query.trim());
     if (q.length < 1) return [];
     return games
-      .filter((g) => normalizeSearch(g.title).includes(q))
+      .filter((g) => (normalizedTitles.get(g.id) ?? "").includes(q))
       .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0))
       .slice(0, 8);
-  }, [games, queryInput]);
+  }, [games, draft.query, normalizedTitles]);
   const makers = useMemo(
     () => [...new Set(games.map((g) => g.maker).filter((m): m is string => Boolean(m)))].sort(),
     [games],
@@ -423,13 +530,51 @@ export default function App() {
   );
   const years = games.map((g) => g.year).filter((y): y is number => y !== null);
 
+  // A crafted/shared URL naming a platform/maker/genre/site that does not
+  // exist would show "すべて" in the select while filtering to zero.
+  // Drop unknown values once the real options are known.
+  useEffect(() => {
+    if (!dataset) return;
+    const siteIds = new Set(dataset.sites.filter((site) => site.kind === "scraped").map((site) => site.id));
+    setFilters((prev) => {
+      const next = {
+        ...prev,
+        platform: prev.platform && !platforms.includes(prev.platform) ? "" : prev.platform,
+        maker: prev.maker && !makers.includes(prev.maker) ? "" : prev.maker,
+        genre: prev.genre && !genres.includes(prev.genre) ? "" : prev.genre,
+        site: prev.site && !siteIds.has(prev.site) ? "" : prev.site,
+      };
+      if (JSON.stringify(next) !== JSON.stringify(prev)) {
+        setDraft((d) => ({
+          ...d,
+          platform: next.platform, maker: next.maker, genre: next.genre, site: next.site,
+        }));
+        return next;
+      }
+      return prev;
+    });
+  }, [dataset, platforms, makers, genres]);
+
   const copyUrl = async (kind: "top" | "filtered", url: string) => {
     try {
-      await navigator.clipboard?.writeText(url);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        // Older / insecure contexts: legacy textarea copy, verified.
+        const textarea = document.createElement("textarea");
+        textarea.value = url;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand("copy");
+        textarea.remove();
+        if (!ok) throw new Error("copy failed");
+      }
       // Stay solid orange until another button is pressed.
       setCopied(kind);
     } catch {
-      setCopied(null);
+      setCopied("failed");
     }
   };
   const copyShareUrl = () =>
@@ -440,12 +585,21 @@ export default function App() {
     setSelected(game);
     setRecent((prev) => {
       const next = [game.id, ...prev.filter((id) => id !== game.id)].slice(0, 8);
-      localStorage.setItem("kaitori-recent", JSON.stringify(next));
+      safeStorageSet("kaitori-recent", JSON.stringify(next));
       return next;
     });
   };
 
-  if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
+  if (error) {
+    return (
+      <main className="wrap">
+        <p>データの読み込みに失敗しました: {error}</p>
+        <button type="button" className="chip" onClick={() => setLoadAttempt((n) => n + 1)}>
+          もう一度読み込む
+        </button>
+      </main>
+    );
+  }
   if (!dataset) {
     // Keep the page shell in place and lay a translucent overlay on top,
     // instead of swapping to a separate loading screen.
@@ -464,7 +618,15 @@ export default function App() {
 
 
   return (
-    <main className="wrap">
+    <main
+      className="wrap"
+      onClickCapture={(e) => {
+        const target = e.target as HTMLElement;
+        if (copied && target.closest("button, a") && !target.closest(".copy-button")) {
+          setCopied(null);
+        }
+      }}
+    >
       <header className="site-header">
         <HeaderScene />
         <div className="header-text">
@@ -496,7 +658,7 @@ export default function App() {
         <h2 className="band-heading">取り扱い機種</h2>
         <div className="platform-grid">
           <button type="button" className="platform-tile" aria-pressed={filters.platform === ""}
-            onClick={() => setFilters({ ...filters, platform: "" })}>
+            onClick={() => applyPlatform("")}>
             <span className="cart-grip" aria-hidden="true" />
             <span className="cart-label">
               <span className="platform-tile-name">すべて</span>
@@ -507,7 +669,7 @@ export default function App() {
             <button key={platform} type="button" className="platform-tile"
               style={{ "--platform": platformColor(platform) } as CSSProperties}
               aria-pressed={filters.platform === platform}
-              onClick={() => setFilters({ ...filters, platform: filters.platform === platform ? "" : platform })}>
+              onClick={() => applyPlatform(filters.platform === platform ? "" : platform)}>
               <span className="cart-grip" aria-hidden="true" />
               <span className="cart-label">
                 <span className="platform-tile-name">{platform}</span>
@@ -567,16 +729,21 @@ export default function App() {
       </section>
 
       <h2 className="band-heading" id="search">買取価格を調べる</h2>
-      <section className="filters" aria-label="絞り込み">
+      <form
+        className="filters"
+        aria-label="絞り込み"
+        onSubmit={(e) => { e.preventDefault(); applyDraft(); }}
+      >
         <label className="search">
           <span>名前で検索（かな・英字ゆらぎ対応）</span>
           <input
             type="search"
-            value={queryInput}
+            value={draft.query}
+            maxLength={MAX_QUERY_LENGTH}
             placeholder="ポケモン / モンスターハンター / スマブラ"
-            onChange={(e) => setQueryInput(e.target.value)}
+            onChange={(e) => setDraft({ ...draft, query: e.target.value.slice(0, MAX_QUERY_LENGTH) })}
           />
-          {suggestions.length > 0 && normalizeSearch(queryInput.trim()) !== normalizeSearch(suggestions[0]?.title ?? "") && (
+          {suggestions.length > 0 && normalizeSearch(draft.query.trim()) !== normalizeSearch(suggestions[0]?.title ?? "") && (
             <ul className="suggestions" aria-label="検索候補">
               {suggestions.map((game) => (
                 <li key={game.id}>
@@ -591,28 +758,28 @@ export default function App() {
         </label>
         <label>
           <span>機種</span>
-          <select value={filters.platform} onChange={(e) => setFilters({ ...filters, platform: e.target.value })}>
+          <select value={draft.platform} onChange={(e) => setDraft({ ...draft, platform: e.target.value })}>
             <option value="">すべて</option>
             {platforms.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
         <label>
           <span>メーカー</span>
-          <select value={filters.maker} onChange={(e) => setFilters({ ...filters, maker: e.target.value })}>
+          <select value={draft.maker} onChange={(e) => setDraft({ ...draft, maker: e.target.value })}>
             <option value="">すべて</option>
             {makers.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>
         <label>
           <span>ジャンル</span>
-          <select value={filters.genre} onChange={(e) => setFilters({ ...filters, genre: e.target.value })}>
+          <select value={draft.genre} onChange={(e) => setDraft({ ...draft, genre: e.target.value })}>
             <option value="">すべて</option>
             {genres.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
         <label>
           <span>買取サイト</span>
-          <select value={filters.site} onChange={(e) => setFilters({ ...filters, site: e.target.value })}>
+          <select value={draft.site} onChange={(e) => setDraft({ ...draft, site: e.target.value })}>
             <option value="">すべて</option>
             {dataset.sites.filter((s) => s.kind === "scraped").map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -622,24 +789,28 @@ export default function App() {
         <label>
           <span>発売年{years.length ? `（${Math.min(...years)}–${Math.max(...years)}）` : ""}</span>
           <span className="range">
-            <input type="number" placeholder="1995年から" aria-label="発売年（から）" value={filters.yearFrom ?? ""}
-              onChange={(e) => setFilters({ ...filters, yearFrom: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="2005年まで" aria-label="発売年（まで）" value={filters.yearTo ?? ""}
-              onChange={(e) => setFilters({ ...filters, yearTo: e.target.value ? Number(e.target.value) : null })} />
+            <input type="text" inputMode="numeric" pattern="[0-9]*"
+              placeholder="1995年から" aria-label="発売年（から）" value={draft.yearFrom}
+              onChange={(e) => setDraft({ ...draft, yearFrom: digitsOnly(e.target.value, 4) })} />
+            <input type="text" inputMode="numeric" pattern="[0-9]*"
+              placeholder="2005年まで" aria-label="発売年（まで）" value={draft.yearTo}
+              onChange={(e) => setDraft({ ...draft, yearTo: digitsOnly(e.target.value, 4) })} />
           </span>
         </label>
         <label>
           <span>最高買取価格（円）</span>
           <span className="range">
-            <input type="number" placeholder="1,000円から" aria-label="最高買取価格（下限）" value={filters.priceMin ?? ""}
-              onChange={(e) => setFilters({ ...filters, priceMin: e.target.value ? Number(e.target.value) : null })} />
-            <input type="number" placeholder="10,000円まで" aria-label="最高買取価格（上限）" value={filters.priceMax ?? ""}
-              onChange={(e) => setFilters({ ...filters, priceMax: e.target.value ? Number(e.target.value) : null })} />
+            <input type="text" inputMode="numeric" pattern="[0-9]*"
+              placeholder="1,000円から" aria-label="最高買取価格（下限）" value={draft.priceMin}
+              onChange={(e) => setDraft({ ...draft, priceMin: digitsOnly(e.target.value, 8) })} />
+            <input type="text" inputMode="numeric" pattern="[0-9]*"
+              placeholder="10,000円まで" aria-label="最高買取価格（上限）" value={draft.priceMax}
+              onChange={(e) => setDraft({ ...draft, priceMax: digitsOnly(e.target.value, 8) })} />
           </span>
         </label>
         <label>
           <span>並び替え</span>
-          <select value={filters.sort} onChange={(e) => setFilters({ ...filters, sort: e.target.value as Filters["sort"] })}>
+          <select value={draft.sort} onChange={(e) => setDraft({ ...draft, sort: e.target.value as Filters["sort"] })}>
             <option value="price-desc">価格が高い順</option>
             <option value="price-asc">価格が安い順</option>
             <option value="year-desc">発売年が新しい順</option>
@@ -649,35 +820,44 @@ export default function App() {
         </label>
         <div className="filter-actions price-quick" aria-label="価格帯クイックフィルタ">
           {([
-            ["価格帯すべて", null, null],
-            ["〜500円", null, 500],
-            ["500〜2,000円", 500, 2000],
-            ["2,000〜10,000円", 2000, 10000],
-            ["10,000円〜", 10000, null],
-          ] as [string, number | null, number | null][]).map(([label, min, max]) => (
+            ["価格帯すべて", "", ""],
+            ["〜500円", "", "500"],
+            ["500〜2,000円", "500", "2000"],
+            ["2,000〜10,000円", "2000", "10000"],
+            ["10,000円〜", "10000", ""],
+          ] as [string, string, string][]).map(([label, min, max]) => (
             <button key={label} type="button" className="chip"
-              aria-pressed={filters.priceMin === min && filters.priceMax === max}
-              onClick={() => setFilters({ ...filters, priceMin: min, priceMax: max })}>
+              aria-pressed={draft.priceMin === min && draft.priceMax === max}
+              onClick={() => setDraft({ ...draft, priceMin: min, priceMax: max })}>
               {label}
             </button>
           ))}
         </div>
         <div className="filter-actions">
-          <button type="button" className="chip" aria-pressed={filters.onlyPriced}
-            onClick={() => setFilters({ ...filters, onlyPriced: !filters.onlyPriced })}>価格ありのみ</button>
-          <button type="button" className="chip" aria-pressed={filters.onlyFavorites}
-            onClick={() => setFilters({ ...filters, onlyFavorites: !filters.onlyFavorites })}>お気に入りのみ</button>
-          <button type="button" className="chip" onClick={() => { setFilters(DEFAULT_FILTERS); setQueryInput(""); }}>リセット</button>
+          <button type="button" className="chip" aria-pressed={draft.onlyPriced}
+            onClick={() => setDraft({ ...draft, onlyPriced: !draft.onlyPriced })}>価格ありのみ</button>
+          <button type="button" className="chip" aria-pressed={draft.onlyFavorites}
+            onClick={() => setDraft({ ...draft, onlyFavorites: !draft.onlyFavorites })}>お気に入りのみ</button>
+          <button type="button" className="chip" onClick={resetFilters}>リセット</button>
           {favorites.size > 0 && (
             <button type="button" className="chip" onClick={clearFavorites}>お気に入りを消す</button>
           )}
         </div>
-      </section>
+        <div className="filter-search-row">
+          <button type="submit" className="chip search-submit" aria-pressed={hasPendingChanges}>
+            検索する
+          </button>
+          {hasPendingChanges && (
+            <span className="pending-note" role="status">未適用の変更があります。「検索する」かEnterで絞り込みます。</span>
+          )}
+          {formError && <span className="form-error" role="alert">{formError}</span>}
+        </div>
+      </form>
 
       {recent.length > 0 && (
         <p className="recent">
           最近見た:{" "}
-          <button type="button" className="chip small" onClick={() => { setRecent([]); localStorage.setItem("kaitori-recent", "[]"); }}>
+          <button type="button" className="chip small" onClick={() => { setRecent([]); safeStorageSet("kaitori-recent", "[]"); }}>
             消す
           </button>
           {recent.map((id) => games.find((g) => g.id === id)).filter(Boolean).map((game) => (
@@ -778,7 +958,9 @@ export default function App() {
         <a href="#platforms">機種</a>
         <a href="#featured">特選</a>
         <button type="button" onClick={() => {
-          setFilters({ ...filters, onlyFavorites: true });
+          setFilters((prev) => ({ ...prev, onlyFavorites: true }));
+          setDraft((prev) => ({ ...prev, onlyFavorites: true }));
+          setPage(1);
           document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
         }}>お気に入り</button>
         <a href="#sell-list">売りたい{sellGames.length > 0 ? `(${sellGames.length})` : ""}</a>
@@ -789,12 +971,15 @@ export default function App() {
         <div className="share-box">
           <p>買取価格比較したったーを友だちにも教えてあげよう。</p>
           <div className="share-actions">
-            <button type="button" className="chip" aria-pressed={copied === "top"} onClick={copyShareUrl}>
+            <button type="button" className="chip copy-button" aria-pressed={copied === "top"} onClick={copyShareUrl}>
               {copied === "top" ? "コピーしたよ！" : "トップページのURLをコピー"}
             </button>
-            <button type="button" className="chip" aria-pressed={copied === "filtered"} onClick={copyFilteredUrl}>
+            <button type="button" className="chip copy-button" aria-pressed={copied === "filtered"} onClick={copyFilteredUrl}>
               {copied === "filtered" ? "コピーしたよ！" : "今の絞り込み条件のURLをコピー"}
             </button>
+            {copied === "failed" && (
+              <p className="form-error" role="alert">コピーできませんでした。URLを長押ししてコピーしてください。</p>
+            )}
           </div>
         </div>
       </section>
@@ -826,7 +1011,25 @@ export default function App() {
             aria-modal="true"
             aria-label={selected.title}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.key === "Escape" && setSelected(null)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSelected(null);
+              if (e.key === "Tab") {
+                // Keep focus inside the modal instead of tabbing behind it.
+                const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
+                  "button, a[href], input, select, [tabindex]:not([tabindex='-1'])",
+                );
+                if (!focusables || focusables.length === 0) return;
+                const first = focusables[0]!;
+                const last = focusables[focusables.length - 1]!;
+                if (e.shiftKey && document.activeElement === first) {
+                  e.preventDefault();
+                  last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                  e.preventDefault();
+                  first.focus();
+                }
+              }
+            }}
           >
             <button type="button" className="chip dialog-close" onClick={() => setSelected(null)}>閉じる</button>
             <div className="dialog-head">
