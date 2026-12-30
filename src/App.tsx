@@ -117,7 +117,6 @@ export default function App() {
       return [];
     }
   });
-  const [dark, setDark] = useState(() => localStorage.getItem("kaitori-theme") === "dark");
   const [visibleCount, setVisibleCount] = useState(100);
   const [queryInput, setQueryInput] = useState(filters.query);
 
@@ -126,10 +125,6 @@ export default function App() {
     loadHistory().then(setHistory);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("kaitori-theme", dark ? "dark" : "light");
-  }, [dark]);
 
   // Debounce the search box so filtering thousands of records does not run
   // on every keystroke.
@@ -169,7 +164,9 @@ export default function App() {
   const featured = useMemo(
     () =>
       games
-        .filter((g) => bestPrice(g) !== null)
+        // Featured is software only: consoles, controllers, bundles and
+        // other hardware never take a slot, even if a listing slipped in.
+        .filter((g) => bestPrice(g) !== null && !/本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d/.test(g.title))
         .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0))
         .slice(0, 4),
     [games],
@@ -217,9 +214,6 @@ export default function App() {
             ))}
           </div>
         </div>
-        <button type="button" className="chip" onClick={() => setDark(!dark)} aria-pressed={dark}>
-          {dark ? "ライト" : "ダーク"}
-        </button>
       </header>
 
       <section className="stats" aria-label="統計">

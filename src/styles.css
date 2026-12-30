@@ -10,7 +10,7 @@
  * - Price bars are segmented HP gauges; shop colours identify the bar,
  *   green/yellow mean "highest price". Platform colours stay semantic
  *   (each console's own identity). No decorative gradients, no web font
- *   (CSP stays tight); dot texture is a 1px radial pattern, scanlines in dark.
+ *   (CSP stays tight); dot texture is a 1px radial pattern.
  */
 :root {
   --bg: #f3ead2;
@@ -48,29 +48,6 @@
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
 }
-[data-theme="dark"] {
-  --bg: #0b1026;
-  --ink: #ece7d4;
-  --muted: #a8a38f;
-  --line: #2c3560;
-  --surface: #141b3d;
-  --surface-2: #1a2249;
-  --window: #101736;
-  --teal: #2cc4cf;
-  --teal-bright: #2cc4cf;
-  --orange: #ffa04d;
-  --orange-dark: #ffb877;
-  --red: #ff5a5a;
-  --hud-bg: #05081a;
-  --hud-ink: #f5efdc;
-  --hud-dim: #8f97c4;
-  --hp: #4ade80;
-  --best: #4ade80;
-  --focus: #ffd23f;
-  --dot: rgba(236, 231, 212, 0.06);
-  --shadow: 5px 5px 0 rgba(0, 0, 0, 0.85);
-  --shadow-sm: 3px 3px 0 rgba(0, 0, 0, 0.85);
-}
 * { box-sizing: border-box; }
 body {
   margin: 0; color: var(--ink); line-height: 1.65; letter-spacing: 0.01em;
@@ -79,12 +56,6 @@ body {
   background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
   background-size: 14px 14px;
   font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
-}
-[data-theme="dark"] body {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 4px),
-    radial-gradient(var(--dot) 1px, transparent 1.4px);
-  background-size: auto, 14px 14px;
 }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 88px; }
 
@@ -119,11 +90,6 @@ h1 {
 .h1-accent { color: var(--yellow); }
 .platform-stripe { display: flex; height: 10px; margin-top: 14px; max-width: 520px; border: 2px solid var(--hud-ink); }
 .platform-stripe span { flex: 1; }
-.site-header .chip {
-  position: absolute; top: 22px; right: 24px;
-  background: var(--hud-bg); color: var(--hud-ink); border-color: var(--hud-ink);
-  box-shadow: 3px 3px 0 rgba(245, 239, 220, 0.45);
-}
 
 /* section headings: stage title with command cursor */
 .band-heading {
@@ -262,24 +228,31 @@ h2 { font-size: 21px; font-weight: 900; margin: 40px 0 14px; }
 
 /* ---------- search: RPG command window ---------- */
 .filters {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  column-gap: 22px; row-gap: 24px;
   background: var(--window); border: 3px solid var(--ink); border-radius: 0;
   box-shadow: var(--shadow), inset 0 0 0 2px var(--window), inset 0 0 0 4px var(--line);
-  padding: 22px;
+  padding: 28px;
 }
-.filters label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; }
+.filters label { display: flex; flex-direction: column; gap: 9px; font-size: 13px; font-weight: 800; }
 .filters label > span:first-child::before { content: "▶ "; color: var(--orange-dark); }
 .filters .search { grid-column: span 2; }
 input, select {
   font: inherit; color: var(--ink); background: var(--bg);
-  border: 2px solid var(--ink); border-radius: 0; padding: 9px 12px; min-width: 0;
+  border: 2px solid var(--ink); border-radius: 0; padding: 11px 13px; min-width: 0; min-height: 46px;
   box-shadow: inset 2px 2px 0 rgba(28, 26, 23, 0.15);
 }
 input:focus, select:focus { border-color: var(--teal); background: var(--surface); }
 input::placeholder { color: var(--muted); }
-.range { display: flex; gap: 8px; }
+.range { display: flex; gap: 10px; }
 .range input { width: 100%; }
-.filter-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.filter-actions {
+  grid-column: 1 / -1;
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  margin-top: 4px; padding-top: 22px;
+  border-top: 2px dashed var(--line);
+}
+.filter-actions .chip { padding: 11px 22px; min-height: 48px; font-size: 15px; }
 .recent { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; font-weight: 700; margin-top: 22px; }
 .count {
   font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -406,23 +379,7 @@ tbody tr:nth-child(even) { background: var(--surface-2); }
 @media (max-width: 720px) {
   .wrap { padding: 0 14px 64px; }
   .site-header { margin: 0 -14px 0; padding: 20px 18px 18px; }
-  .site-header .chip { top: 16px; right: 14px; padding: 4px 12px; font-size: 13px; }
-  .eyebrow { font-size: 10px; letter-spacing: 0.12em; max-width: calc(100% - 92px); }
-  h1 { font-size: clamp(22px, 7.2vw, 34px); }
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .stat { padding: 10px 14px 9px; }
-  .stat:nth-child(3) { border-left: 0; }
-  .stat:nth-child(n+3) { border-top: 2px dashed rgba(245, 239, 220, 0.3); }
-  .stat strong { font-size: 26px; }
-  .featured-grid { grid-template-columns: 1fr; }
-  .game-row { grid-template-columns: 1fr; }
-  .filters .search { grid-column: span 1; }
-  .price-bars li { grid-template-columns: 104px 1fr auto; }
-  .best-badge, .diff { display: none; }
-  .package-img, .package-placeholder { width: 64px; height: 86px; }
-  .featured-card .package-img, .featured-card .package-placeholder { width: 72px; height: 96px; }
-}
-
+  
 .show-more { text-align: center; margin: 22px 0; }
 
 /* Derived tints in use: selected/hover states stay in the teal-orange family. */

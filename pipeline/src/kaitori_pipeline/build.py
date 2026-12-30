@@ -130,8 +130,27 @@ def infer_platform_from_title(title: str) -> str | None:
     return None
 
 
+# Hardware / accessory listings that leak in under a software platform
+# heading (e.g. furuichi lists PS5 consoles under the "PS5" heading).
+# Narrow on purpose: software bundles like "ダブルパック" or
+# "【ゲート本体・シール付】…" (a toy bundled with the game) stay.
+_HARDWARE_TITLE = re.compile(
+    r"本体付|本体同梱|ハードセット|本体セット|周辺機器"
+    r"|本体(?=[\s　0-9]|$|CFI|同梱|付|セット)"
+    r"|(?:SP|Dreamcast|ドリームキャスト|ゲームボーイ[^\s　]*|ニンテンドー[^\s　]*|プレイステーション[^\s　]*)本体"
+    r"|\bCFIJ?\d{4,}\b"
+    r"|コントローラー?$"
+)
+
+
+def is_hardware_title(title: str) -> bool:
+    return bool(_HARDWARE_TITLE.search(unicodedata.normalize("NFKC", title)))
+
+
 def listing_platform(listing: Listing) -> str | None:
     """Resolve a listing's platform; None means skip (hardware etc.)."""
+    if is_hardware_title(listing.title):
+        return None
     hint = unicodedata.normalize("NFKC", listing.platform_hint or "")
     hint = hint.replace(" ", "").replace("　", "")
     if listing.site_id == "netoff":

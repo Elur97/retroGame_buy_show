@@ -102,6 +102,21 @@ def test_listing_platform_inference() -> None:
         platform_hint="本体／周辺機器",
     )
     assert listing_platform(hardware) is None
+    console = Listing(
+        site_id="furuichi", title="Pro本体 CFI7000", price_yen=120000,
+        url="https://www.furu1.net/", platform_hint="PS5",
+    )
+    assert listing_platform(console) is None
+    bundle = Listing(
+        site_id="furuichi", title="本体 ゴーストオブヨウテイ同梱版(DL)", price_yen=78000,
+        url="https://www.furu1.net/", platform_hint="PS5",
+    )
+    assert listing_platform(bundle) is None
+    software_pack = Listing(
+        site_id="netoff", title="ポケットモンスター サン・ムーン ダブルパック",
+        price_yen=1000, url="https://www.netoff.co.jp/", platform_hint="ニンテンドー3DS",
+    )
+    assert listing_platform(software_pack) == "3DS"
     retro = Listing(
         site_id="netoff", title="ＳＦクロノ・トリガー", price_yen=100,
         url="https://www.netoff.co.jp/", platform_hint="レトロゲーム",
