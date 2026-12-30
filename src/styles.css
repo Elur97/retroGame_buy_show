@@ -267,10 +267,23 @@ input::placeholder { color: var(--muted); }
 .game-row {
   --platform: #55504a;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 20px; align-items: center;
+  grid-template-areas:
+    "main prices"
+    "actions prices";
+  column-gap: 20px; row-gap: 10px; align-items: center;
   border-left: 12px solid var(--platform);
   border-bottom: 2px dashed var(--line);
   padding: 14px 18px;
+}
+.game-main { grid-area: main; }
+.game-prices { grid-area: prices; min-width: 0; }
+/* Favorite / sell buttons sit at the far left of the row, under the
+   package + title, well away from the comparison bars. */
+.game-actions {
+  grid-area: actions;
+  display: flex; flex-wrap: wrap; gap: 8px;
+  justify-content: flex-start; align-items: center;
+  margin: 0; padding: 0; text-align: left;
 }
 .game-row:nth-child(even) { background: var(--surface-2); }
 .game-row:last-child { border-bottom: 0; }
@@ -439,9 +452,14 @@ input::placeholder { color: var(--muted); }
      Upper block: package + title/badge. Lower block: per-site prices. */
   .game-row {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "prices"
+      "actions";
     gap: 12px; padding: 14px 14px 14px 12px;
     border-left-width: 8px;
   }
+  .game-actions { justify-content: flex-start; margin-top: -2px; }
   .game-main { gap: 12px; width: 100%; }
   .package-img, .package-placeholder { width: 60px; height: 80px; }
   .game-title { font-size: 16px; overflow-wrap: anywhere; }
@@ -495,7 +513,6 @@ input::placeholder { color: var(--muted); }
   font-variant-numeric: tabular-nums;
 }
 .sell-totals li.best .site-name::before { content: "▶ "; color: var(--red); }
-.game-prices .chip + .chip { margin-left: 8px; }
 .suggestions {
   list-style: none; margin: 0; padding: 0;
   border: 2px solid var(--ink); background: var(--surface);
@@ -516,7 +533,6 @@ input::placeholder { color: var(--muted); }
   .stat-title { white-space: nowrap; }
   .sell-totals { padding: 14px 16px; }
   .sell-totals strong { font-size: 21px; }
-  .game-prices .chip { margin-bottom: 6px; }
 }
 
 /* ---------- pagination / back-to-top / mobile bottom nav ---------- */
@@ -833,4 +849,11 @@ input::placeholder { color: var(--muted); }
 .form-error { font-size: 13px; font-weight: 800; color: var(--red); }
 @media (max-width: 860px) {
   .search-submit { flex: 1 1 100%; padding: 14px 20px; }
+}
+
+/* small creator credit under the title */
+.created-by {
+  margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 1px 1px 0 rgba(10, 8, 24, 0.9);
 }

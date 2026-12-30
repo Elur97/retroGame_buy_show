@@ -575,6 +575,7 @@ export default function App() {
           <HeaderScene />
           <div className="header-text">
             <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
+            <p className="created-by">created by Ryo</p>
           </div>
         </header>
         <LoadingScreen />
@@ -597,6 +598,7 @@ export default function App() {
         <HeaderScene />
         <div className="header-text">
           <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
+            <p className="created-by">created by Ryo</p>
         </div>
       </header>
 
@@ -887,6 +889,8 @@ export default function App() {
             </button>
             <div className="game-prices">
               <PriceBars game={game} />
+            </div>
+            <div className="game-actions">
               <button
                 type="button"
                 className="chip small"
