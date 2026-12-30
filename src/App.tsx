@@ -710,7 +710,7 @@ export default function App() {
                 aria-label={`${game.title}をお気に入り${favorites.has(game.id) ? "から外す" : "に追加"}`}
                 onClick={() => toggleFavorite(game.id)}
               >
-                {favorites.has(game.id) ? "★ お気に入り" : "☆ お気に入り"}
+                {favorites.has(game.id) ? "お気に入り中" : "お気に入り"}
               </button>
               <button
                 type="button"
@@ -828,7 +828,7 @@ export default function App() {
               </button>
               <button type="button" className="chip" aria-pressed={favorites.has(selected.id)}
                 onClick={() => toggleFavorite(selected.id)}>
-                {favorites.has(selected.id) ? "★ お気に入り" : "☆ お気に入り"}
+                {favorites.has(selected.id) ? "お気に入り中" : "お気に入り"}
               </button>
             </p>
             {relatedGames(games, selected).length > 0 && (
