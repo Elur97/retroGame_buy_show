@@ -372,12 +372,100 @@ input::placeholder { color: var(--muted); }
   .chip:hover, .platform-tile:hover, .featured-card:hover { transform: none; }
   .platform-tile[aria-pressed="true"] { transform: none; }
 }
-@media (max-width: 860px) {
-  .wrap { padding: 0 14px 64px; }
-  .site-header { margin: 0 -14px 0; padding: 20px 18px 18px; }
-  
 .show-more { text-align: center; margin: 22px 0; }
 
 /* Derived tints in use: selected/hover states stay in the teal-orange family. */
 .chip[aria-pressed="true"]:hover { background: var(--orange-tint); }
 .filters { background: color-mix(in oklab, var(--surface) 88%, var(--teal-tint)); }
+
+/* ---------- mobile: single column, everything inside the viewport ----------
+ * Desktop layout is untouched; every rule below is scoped to <=860px.
+ * Grid/flex children always get min-width:0 + minmax(0,1fr) so long
+ * Japanese titles wrap as phrases instead of one character per line,
+ * and no element is sized wider than its container. */
+@media (max-width: 860px) {
+  .wrap { padding: 0 12px 64px; }
+  .site-header { margin: 0 -12px 0; padding: 18px 16px 16px; }
+  .eyebrow { font-size: 10px; letter-spacing: 0.12em; padding: 1px 8px; }
+  h1 { font-size: clamp(24px, 8.2vw, 34px); }
+  .band-heading { font-size: 19px; margin: 30px 0 14px; }
+
+  /* HUD: 2x2 grid, numbers sized to fit a half-width cell */
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 10px 14px 9px; }
+  .stat + .stat { border-left: 0; }
+  .stat:nth-child(even) { border-left: 2px dashed rgba(245, 239, 220, 0.3); }
+  .stat:nth-child(n+3) { border-top: 2px dashed rgba(245, 239, 220, 0.3); }
+  .stat-label { letter-spacing: 0.18em; }
+  .stat strong { font-size: 24px; white-space: nowrap; }
+  .stat strong small { font-size: 13px; }
+  .stat-sub { white-space: nowrap; }
+
+  /* cartridge shelf: slightly smaller carts, shelf itself scrolls */
+  .platform-grid { gap: 10px; padding: 12px 2px 14px; }
+  .platform-tile { flex-basis: 92px; }
+  .platform-tile-name { font-size: 14px; white-space: nowrap; }
+
+  /* featured: one column, card never wider than the screen */
+  .featured-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .featured-card { width: 100%; min-width: 0; gap: 12px; padding: 12px 14px; }
+  .featured-rank { font-size: 28px; flex: none; }
+  .featured-card:nth-child(1) .featured-rank { font-size: 34px; }
+  .featured-card .package-img, .featured-card .package-placeholder {
+    width: 64px; height: 86px;
+  }
+  .featured-title { font-size: 15px; overflow-wrap: anywhere; }
+  .featured-price strong { font-size: 25px; white-space: nowrap; }
+
+  /* filters: one column; range pairs split the row in two */
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px; padding: 20px 16px;
+  }
+  .filters label { min-width: 0; }
+  .filters .search { grid-column: auto; }
+  .filters input, .filters select { width: 100%; max-width: 100%; }
+  .range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .range input { width: 100%; min-width: 0; }
+  .filter-actions { gap: 10px; padding-top: 18px; }
+  .filter-actions .chip {
+    flex: 1 1 calc(50% - 10px); padding: 10px 8px; font-size: 14px;
+    white-space: normal; text-align: center;
+  }
+  .recent .chip { white-space: normal; text-align: left; }
+
+  /* price list: stacked rows.
+     Upper block: package + title/badge. Lower block: per-site prices. */
+  .game-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px; padding: 14px 14px 14px 12px;
+    border-left-width: 8px;
+  }
+  .game-main { gap: 12px; width: 100%; }
+  .package-img, .package-placeholder { width: 60px; height: 80px; }
+  .game-title { font-size: 16px; overflow-wrap: anywhere; }
+  .game-prices { min-width: 0; }
+  .price-bars { gap: 10px; }
+  .price-bars li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "site price badge"
+      "bar bar diff";
+    column-gap: 10px; row-gap: 5px;
+  }
+  .price-bars .site-name { grid-area: site; overflow-wrap: normal; }
+  .price-bars .bar-track { grid-area: bar; width: 100%; }
+  .price-bars a { grid-area: price; font-size: 19px; white-space: nowrap; }
+  .price-bars .best-badge { grid-area: badge; white-space: nowrap; align-self: center; }
+  .price-bars .diff { grid-area: diff; white-space: nowrap; align-self: center; }
+
+  /* dialog: centred, fills the phone screen with margin */
+  .dialog-backdrop { padding: 12px; }
+  .dialog { padding: 22px 18px; font-size: 16px; max-height: calc(100dvh - 24px); }
+  .dialog-head { gap: 16px; }
+  .dialog-head .package-img, .dialog-head .package-placeholder {
+    width: 92px; height: 124px;
+  }
+  .dialog h2 { font-size: 19px; overflow-wrap: anywhere; }
+  .dialog-close { top: 12px; right: 12px; }
+}

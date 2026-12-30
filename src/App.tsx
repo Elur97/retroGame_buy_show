@@ -211,15 +211,15 @@ export default function App() {
       </header>
 
       <section className="stats" aria-label="統計">
-        <div className="stat"><span className="stat-label">TITLE</span><strong>{games.length}</strong><span className="stat-sub">収録タイトル</span></div>
+        <div className="stat"><span className="stat-label">TITLE</span><strong>{games.length.toLocaleString("ja-JP")}</strong><span className="stat-sub">収録タイトル</span></div>
         <div className="stat stat-hp">
-          <span className="stat-label">PRICED</span><strong>{pricedCount}<small>/{games.length}</small></strong>
+          <span className="stat-label">PRICED</span><strong>{pricedCount.toLocaleString("ja-JP")}<small>/{games.length.toLocaleString("ja-JP")}</small></strong>
           <span className="hp-track" aria-hidden="true">
             <span className="hp-fill" style={{ width: `${games.length ? (pricedCount / games.length) * 100 : 0}%` }} />
           </span>
           <span className="stat-sub">価格取得済み</span>
         </div>
-        <div className="stat"><span className="stat-label">DATA</span><strong>{games.reduce((n, g) => n + g.quotes.length, 0)}</strong><span className="stat-sub">価格データ件数</span></div>
+        <div className="stat"><span className="stat-label">DATA</span><strong>{games.reduce((n, g) => n + g.quotes.length, 0).toLocaleString("ja-JP")}</strong><span className="stat-sub">価格データ件数</span></div>
         <div className="stat"><span className="stat-label">HARD</span><strong>{platforms.length}</strong><span className="stat-sub">機種</span></div>
       </section>
 
@@ -232,7 +232,7 @@ export default function App() {
             <span className="cart-grip" aria-hidden="true" />
             <span className="cart-label">
               <span className="platform-tile-name">すべて</span>
-              <span className="platform-tile-count">{games.length}件</span>
+              <span className="platform-tile-count">{games.length.toLocaleString("ja-JP")}件</span>
             </span>
           </button>
           {platforms.map((platform) => (
@@ -359,7 +359,7 @@ export default function App() {
         </p>
       )}
 
-      <p className="count">{filtered.length}件中 {Math.min(visibleCount, filtered.length)}件を表示中</p>
+      <p className="count">{filtered.length.toLocaleString("ja-JP")}件中 {Math.min(visibleCount, filtered.length).toLocaleString("ja-JP")}件を表示中</p>
       <ul className="game-list">
         {filtered.slice(0, visibleCount).map((game) => (
           <li key={game.id} className="game-row" style={{ "--platform": platformColor(game.platform) } as CSSProperties}>
@@ -398,7 +398,7 @@ export default function App() {
       {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
 
       <footer className="site-footer">
-        価格出典: ふるいち / ブックオフ / ネットオフ（取得 {dateLabel(dataset.generated_at)}）・詳細はREADME参照
+        価格出典: ふるいち / ブックオフ / ネットオフ ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
       </footer>
 
       {selected && (

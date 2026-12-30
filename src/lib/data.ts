@@ -74,16 +74,18 @@ const shardIndexSchema = z.object({
  * The dataset is sharded by platform (data/index.json + data/games-*.json)
  * so no single file is huge and shards download/cache in parallel.
  * Falls back to a monolithic games.json for older builds.
+ * Every fetch uses cache:"no-store" so a reload always shows the
+ * newest published dataset instead of a browser-cached copy.
  */
 export async function loadDataset(): Promise<Dataset> {
   const base = `${import.meta.env.BASE_URL}data/`;
-  const indexResponse = await fetch(`${base}index.json`);
+  const indexResponse = await fetch(`${base}index.json`, { cache: "no-store" });
   if (indexResponse.ok) {
     const index = shardIndexSchema.parse(await indexResponse.json());
     // One broken shard must not blank the whole site: keep what loaded.
     const settled = await Promise.allSettled(
       index.shards.map(async (shard) => {
-        const response = await fetch(`${base}${shard.file}`);
+        const response = await fetch(`${base}${shard.file}`, { cache: "no-store" });
         if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
         return z.array(gameSchema).parse(await response.json());
       }),
@@ -98,14 +100,14 @@ export async function loadDataset(): Promise<Dataset> {
       games: shardGames.flat(),
     };
   }
-  const response = await fetch(`${base}games.json`);
+  const response = await fetch(`${base}games.json`, { cache: "no-store" });
   if (!response.ok) throw new Error(`games.json: HTTP ${response.status}`);
   return datasetSchema.parse(await response.json());
 }
 
 export async function loadHistory(): Promise<Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}data/history.json`);
+    const response = await fetch(`${import.meta.env.BASE_URL}data/history.json`, { cache: "no-store" });
     if (!response.ok) return {};
     return (await response.json()) as Record<string, { site_id: string; price_yen: number; fetched_at: string }[]>;
   } catch {
