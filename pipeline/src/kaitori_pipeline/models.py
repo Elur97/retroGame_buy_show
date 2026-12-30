@@ -24,12 +24,14 @@ class PriceQuote(BaseModel):
     """One buyback price observed on one site. Never fabricated."""
 
     site_id: str
-    site_name: str
+    # Optional to keep the bulk dataset small: the frontend falls back to
+    # the site registry name, the record title, and Dataset.generated_at.
+    site_name: str | None = None
     price_yen: int = Field(ge=0)
     condition: str = "通常版・完品想定"
-    source_title: str  # raw title as listed on the site
+    source_title: str | None = None  # raw title as listed on the site
     source_url: str
-    fetched_at: datetime
+    fetched_at: datetime | None = None
 
     @field_validator("source_url")
     @classmethod
@@ -41,9 +43,11 @@ class GameRecord(BaseModel):
     id: str
     title: str
     platform: str
-    year: int
-    maker: str
-    genre: str
+    # Metadata is only filled when actually known (curated catalog);
+    # bulk-scraped titles keep these unset rather than guessing.
+    year: int | None = None
+    maker: str | None = None
+    genre: str | None = None
     aliases: list[str] = []
     image_url: str | None = None
     image_credit: str | None = None

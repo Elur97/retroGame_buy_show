@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 from .models import PriceQuote
@@ -25,11 +26,13 @@ class HistoryStore:
         self._conn = sqlite3.connect(db_path)
         self._conn.executescript(SCHEMA)
 
-    def record(self, game_id: str, quote: PriceQuote) -> None:
+    def record(self, game_id: str, quote: PriceQuote, fetched_at: datetime) -> None:
         self._conn.execute(
             "INSERT OR REPLACE INTO price_history VALUES (?, ?, ?, ?)",
-            (game_id, quote.site_id, quote.price_yen, quote.fetched_at.isoformat()),
+            (game_id, quote.site_id, quote.price_yen, fetched_at.isoformat()),
         )
+
+    def commit(self) -> None:
         self._conn.commit()
 
     def history(self, game_id: str) -> list[dict[str, object]]:

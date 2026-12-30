@@ -6,7 +6,6 @@ import {
   DEFAULT_FILTERS,
   filtersFromSearchParams,
   filtersToSearchParams,
-  toCsv,
   type Filters,
 } from "./lib/filter";
 
@@ -23,12 +22,16 @@ const PLATFORM_COLORS: Record<string, string> = {
   Switch: "#e60012", "Switch 2": "#1b1b1f", PS1: "#2e6db4", PS2: "#274690",
   PS3: "#23232a", PS4: "#0072ce", PS5: "#0070d1", PSP: "#3a3a44", "PS Vita": "#0090c8",
   MD: "#b01030", SS: "#003087", DC: "#e85d04", PCE: "#e07b00", "Xbox 360": "#4c9a2a",
+  Xbox: "#107c10", "Xbox One": "#107c10", PC: "#3a3a44", "レトロ": "#8a5a2b",
 };
 const platformColor = (platform: string) => PLATFORM_COLORS[platform] ?? "#55504a";
 
 /** Shop colours for the comparison bars (bookoff yellow, netoff blue...). */
 const SITE_COLORS: Record<string, string> = {
   furuichi: "#e85d04", bookoff: "#d9a400", netoff: "#0072ce",
+};
+const SITE_NAMES: Record<string, string> = {
+  furuichi: "ふるいち（古本市場）", bookoff: "ブックオフ", netoff: "ネットオフ",
 };
 
 function useLocalStorageSet(key: string): [Set<string>, (id: string) => void] {
@@ -69,7 +72,7 @@ function PackageArt({ game }: { game: Game }) {
     <div className="package-placeholder" style={{ "--platform": platformColor(game.platform) } as CSSProperties} aria-label={`${game.title} パッケージ画像なし`}>
       <span className="package-platform">{game.platform}</span>
       <span className="package-title">{game.title}</span>
-      <span className="package-year">{game.year}</span>
+      <span className="package-year">{game.year ?? ""}</span>
     </div>
   );
 }
@@ -81,7 +84,7 @@ function PriceBars({ game }: { game: Game }) {
     <ul className="price-bars">
       {game.quotes.map((quote) => (
         <li key={quote.site_id} className={quote.price_yen === best ? "best" : ""}>
-          <span className="site-name">{quote.site_name}</span>
+          <span className="site-name">{quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}</span>
           <span className="bar-track">
             <span className="bar" style={{ width: `${Math.max(4, (quote.price_yen / best) * 100)}%`, background: SITE_COLORS[quote.site_id] ?? "var(--muted)" }} />
           </span>
@@ -115,6 +118,8 @@ export default function App() {
     }
   });
   const [dark, setDark] = useState(() => localStorage.getItem("kaitori-theme") === "dark");
+  const [visibleCount, setVisibleCount] = useState(100);
+  const [queryInput, setQueryInput] = useState(filters.query);
 
   useEffect(() => {
     loadDataset().then(setDataset).catch((e: Error) => setError(e.message));
@@ -126,6 +131,19 @@ export default function App() {
     localStorage.setItem("kaitori-theme", dark ? "dark" : "light");
   }, [dark]);
 
+  // Debounce the search box so filtering thousands of records does not run
+  // on every keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((prev) => (prev.query === queryInput ? prev : { ...prev, query: queryInput }));
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [queryInput]);
+
+  useEffect(() => {
+    setVisibleCount(100);
+  }, [filters]);
+
   useEffect(() => {
     const params = filtersToSearchParams(filters);
     const query = params.toString();
@@ -135,9 +153,28 @@ export default function App() {
   const games = dataset?.games ?? [];
   const filtered = useMemo(() => applyFilters(games, filters, favorites), [games, filters, favorites]);
   const platforms = useMemo(() => [...new Set(games.map((g) => g.platform))], [games]);
-  const makers = useMemo(() => [...new Set(games.map((g) => g.maker))].sort(), [games]);
-  const genres = useMemo(() => [...new Set(games.map((g) => g.genre))].sort(), [games]);
-  const years = games.map((g) => g.year);
+  const makers = useMemo(
+    () => [...new Set(games.map((g) => g.maker).filter((m): m is string => Boolean(m)))].sort(),
+    [games],
+  );
+  const genres = useMemo(
+    () => [...new Set(games.map((g) => g.genre).filter((g): g is string => Boolean(g)))].sort(),
+    [games],
+  );
+  const platformCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const game of games) counts.set(game.platform, (counts.get(game.platform) ?? 0) + 1);
+    return counts;
+  }, [games]);
+  const featured = useMemo(
+    () =>
+      games
+        .filter((g) => bestPrice(g) !== null)
+        .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0))
+        .slice(0, 4),
+    [games],
+  );
+  const years = games.map((g) => g.year).filter((y): y is number => y !== null);
   const stats = useMemo(() => {
     const byPlatform = new Map<string, number[]>();
     for (const game of games) {
@@ -163,15 +200,6 @@ export default function App() {
     });
   };
 
-  const download = (name: string, content: string, type: string) => {
-    const url = URL.createObjectURL(new Blob([content], { type }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = name;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-
   if (error) return <main className="wrap"><p>データの読み込みに失敗しました: {error}</p></main>;
   if (!dataset) return <main className="wrap"><p>読み込み中…</p></main>;
 
@@ -182,7 +210,7 @@ export default function App() {
       <header className="site-header">
         <div>
           <p className="eyebrow">RETRO → NOW / BUYBACK PRICE INDEX</p>
-          <h1>ゲーム買取価格<span className="h1-accent">くらべ</span></h1>
+          <h1>買取価格比較<span className="h1-accent">したったー</span></h1>
           <div className="platform-stripe" aria-hidden="true">
             {Object.entries(PLATFORM_COLORS).map(([name, color]) => (
               <span key={name} style={{ background: color }} title={name} />
@@ -227,7 +255,7 @@ export default function App() {
               <span className="cart-grip" aria-hidden="true" />
               <span className="cart-label">
                 <span className="platform-tile-name">{platform}</span>
-                <span className="platform-tile-count">{games.filter((g) => g.platform === platform).length}件</span>
+                <span className="platform-tile-count">{platformCounts.get(platform) ?? 0}件</span>
               </span>
             </button>
           ))}
@@ -237,15 +265,14 @@ export default function App() {
       <section className="featured" aria-label="特選タイトル">
         <h2 className="band-heading">特選タイトル<span>高価買取</span></h2>
         <div className="featured-grid">
-          {[...games].filter((g) => bestPrice(g) !== null)
-            .sort((a, b) => (bestPrice(b) ?? 0) - (bestPrice(a) ?? 0)).slice(0, 4).map((game, index) => (
+          {featured.map((game, index) => (
             <button key={game.id} type="button" className="featured-card" onClick={() => openDetail(game)}>
               <span className="featured-rank" aria-label={`${index + 1}位`}>{index + 1}</span>
               <PackageArt game={game} />
               <span className="featured-body">
                 <span className="featured-badge">超高価買取</span>
                 <span className="featured-title">{game.title}</span>
-                <span className="featured-platform">{game.platform} / {game.year}年</span>
+                <span className="featured-platform">{game.platform}{game.year ? ` / ${game.year}年` : ""}</span>
                 <span className="featured-price">買取価格 <strong>{yen(bestPrice(game) ?? 0)}</strong></span>
               </span>
             </button>
@@ -259,9 +286,9 @@ export default function App() {
           <span>名前で検索（かな・英字ゆらぎ対応）</span>
           <input
             type="search"
-            value={filters.query}
+            value={queryInput}
             placeholder="例: クロノ / pokemon / ぽけもん"
-            onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+            onChange={(e) => setQueryInput(e.target.value)}
           />
         </label>
         <label>
@@ -295,7 +322,7 @@ export default function App() {
           </select>
         </label>
         <label>
-          <span>発売年（{Math.min(...years)}–{Math.max(...years)}）</span>
+          <span>発売年{years.length ? `（${Math.min(...years)}–${Math.max(...years)}）` : ""}</span>
           <span className="range">
             <input type="number" placeholder="から" value={filters.yearFrom ?? ""}
               onChange={(e) => setFilters({ ...filters, yearFrom: e.target.value ? Number(e.target.value) : null })} />
@@ -327,11 +354,7 @@ export default function App() {
             onClick={() => setFilters({ ...filters, onlyPriced: !filters.onlyPriced })}>価格ありのみ</button>
           <button type="button" className="chip" aria-pressed={filters.onlyFavorites}
             onClick={() => setFilters({ ...filters, onlyFavorites: !filters.onlyFavorites })}>お気に入りのみ</button>
-          <button type="button" className="chip" onClick={() => setFilters(DEFAULT_FILTERS)}>リセット</button>
-          <button type="button" className="chip"
-            onClick={() => download("kaitori.csv", toCsv(filtered), "text/csv")}>CSV出力</button>
-          <button type="button" className="chip"
-            onClick={() => download("kaitori.json", JSON.stringify(filtered, null, 1), "application/json")}>JSON出力</button>
+          <button type="button" className="chip" onClick={() => { setFilters(DEFAULT_FILTERS); setQueryInput(""); }}>リセット</button>
           <button type="button" className="chip"
             onClick={() => navigator.clipboard?.writeText(window.location.href)}>共有URLをコピー</button>
         </div>
@@ -348,9 +371,9 @@ export default function App() {
         </p>
       )}
 
-      <p className="count">{filtered.length}件を表示中</p>
+      <p className="count">{filtered.length}件中 {Math.min(visibleCount, filtered.length)}件を表示中</p>
       <ul className="game-list">
-        {filtered.map((game) => (
+        {filtered.slice(0, visibleCount).map((game) => (
           <li key={game.id} className="game-row" style={{ "--platform": platformColor(game.platform) } as CSSProperties}>
             <button type="button" className="game-main" onClick={() => openDetail(game)}>
               <PackageArt game={game} />
@@ -358,7 +381,7 @@ export default function App() {
                 <span className="game-title">{game.title}</span>
                 <span className="game-sub">
                   <span className="platform-badge">{game.platform}</span>
-                  {game.year}年 / {game.maker} / {game.genre}
+                  {[game.year ? `${game.year}年` : null, game.maker, game.genre].filter(Boolean).join(" / ")}
                 </span>
               </span>
             </button>
@@ -377,6 +400,13 @@ export default function App() {
           </li>
         ))}
       </ul>
+      {filtered.length > visibleCount && (
+        <p className="show-more">
+          <button type="button" className="chip" onClick={() => setVisibleCount((n) => n + 200)}>
+            ▶ もっと見る（残り{filtered.length - visibleCount}件）
+          </button>
+        </p>
+      )}
       {filtered.length === 0 && <p>条件に合うタイトルがありません。</p>}
 
       <section className="dashboard" aria-label="機種別統計">
@@ -411,7 +441,7 @@ export default function App() {
               <PackageArt game={selected} />
               <div>
                 <h2>{selected.title}</h2>
-                <p>{selected.platform} / {selected.year}年 / {selected.maker} / {selected.genre}</p>
+                <p>{[selected.platform, selected.year ? `${selected.year}年` : null, selected.maker, selected.genre].filter(Boolean).join(" / ")}</p>
                 {selected.image_credit && <p className="credit">{selected.image_credit}</p>}
               </div>
             </div>
@@ -419,7 +449,7 @@ export default function App() {
             <PriceBars game={selected} />
             {selected.quotes.map((quote) => (
               <p key={quote.site_id} className="quote-note">
-                {quote.site_name}: 「{quote.source_title}」{quote.condition}、取得 {dateLabel(quote.fetched_at)}
+                {quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}: 「{quote.source_title ?? selected.title}」{quote.condition ?? "通常版・完品想定"}、取得 {dateLabel(quote.fetched_at ?? dataset.generated_at)}
               </p>
             ))}
             {(history[selected.id]?.length ?? 0) > 1 && (
@@ -438,7 +468,17 @@ export default function App() {
             <ul className="link-list">
               {dataset.sites.map((site) => (
                 <li key={site.id}>
-                  <a href={selected.links[site.id]} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={
+                      selected.links[site.id] ??
+                      site.search_url_template.replace(
+                        "{kw}",
+                        encodeURIComponent(`${selected.title} ${selected.platform}`),
+                      )
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     {site.name}で探す
                   </a>
                 </li>

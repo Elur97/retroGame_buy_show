@@ -66,3 +66,60 @@ def test_parse_netoff() -> None:
     listings = parse_netoff(html, "https://www.netoff.co.jp/sellcont/nid/PurchaseList/cid/5001/P1/2/")
     assert listings[0].price_yen == 3080
     assert listings[0].image_url == "https://www.netoff.co.jp/ebimage/cmdty/0010748015.jpg"
+
+
+def test_parse_bookoff_main_list() -> None:
+    html = """<ul><li class="bo-purchase-list__item">
+    <p class="bo-purchase-list__genre"><span>ニンテンドー３ＤＳ</span></p>
+    <p class="bo-purchase-list__title">ポケットモンスター ウルトラムーン</p>
+    <p class="bo-purchase-list__code"><span>JANコード</span>:<span>4902370537864</span></p>
+    <p class="bo-purchase-list__purchase-price"><span>買取価格</span> ¥800</p>
+    </li></ul>"""
+    listings = parse_bookoff(html, "https://www.bookoff.co.jp/selllist/game/index.html")
+    assert len(listings) == 1
+    assert listings[0].price_yen == 800
+    assert listings[0].jan == "4902370537864"
+
+
+def test_parse_netoff_release_year() -> None:
+    html = """<ul><li class="c-purchasing-results__list-item">
+    <p class="c-purchasing-results__list-title"><a href="/sellcont/nid/postconf/iid/001">テスト</a></p>
+    <p class="c-purchasing-results__list-author">Ｎｉｎｔｅｎｄｏ Ｓｗｉｔｃｈ</p>
+    <p class="c-purchasing-results__list-date">2020/01/02</p>
+    <span class="c-purchasing-results__list-price-num">1,000</span></li></ul>"""
+    listings = parse_netoff(html, "https://www.netoff.co.jp/sellcont/nid/PurchaseList/cid/5001/P1/2/")
+    assert listings[0].release_year == 2020
+
+
+def test_listing_platform_inference() -> None:
+    from kaitori_pipeline.build import listing_platform
+    from kaitori_pipeline.scrapers import Listing
+
+    furu1 = Listing(site_id="furuichi", title="ＦＣキャッスルクエスト", price_yen=400, url="https://www.furu1.net/")
+    assert listing_platform(furu1) == "FC"
+    hardware = Listing(
+        site_id="netoff", title="本体", price_yen=100, url="https://www.netoff.co.jp/",
+        platform_hint="本体／周辺機器",
+    )
+    assert listing_platform(hardware) is None
+    retro = Listing(
+        site_id="netoff", title="ＳＦクロノ・トリガー", price_yen=100,
+        url="https://www.netoff.co.jp/", platform_hint="レトロゲーム",
+    )
+    assert listing_platform(retro) == "SFC"
+
+
+def test_select_records_round_robin() -> None:
+    from kaitori_pipeline.build import select_records
+    from kaitori_pipeline.models import GameRecord, PriceQuote
+
+    def rec(i: int, platform: str, price: int) -> GameRecord:
+        return GameRecord(
+            id=f"g-{i}", title=f"t{i}", platform=platform,
+            quotes=[PriceQuote(site_id="netoff", price_yen=price, source_url="https://www.netoff.co.jp/")],
+        )
+
+    records = [rec(i, "FC", 100 + i) for i in range(10)] + [rec(100, "DC", 50)]
+    selected = select_records(records, max_records=3)
+    assert len(selected) == 3
+    assert any(r.platform == "DC" for r in selected)

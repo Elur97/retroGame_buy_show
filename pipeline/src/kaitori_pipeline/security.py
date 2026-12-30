@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 ALLOWED_HOSTS = {
     "furu1.net",
+    "www.furu1.net",
     "www.bookoff.co.jp",
     "www.netoff.co.jp",
     "www.suruga-ya.jp",

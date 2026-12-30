@@ -1,16 +1,37 @@
-"""Build public/data/games.json (+ history.json) from scraped listings.
+"""Build the sharded dataset under public/data/ from scraped listings.
 
 Usage:
-    python -m kaitori_pipeline.build [--limit N] [--skip-netoff]
+    python -m kaitori_pipeline.build [--max-records N]
+        [--furu1-pages N] [--netoff-requests N] [--skip-furu1] [--skip-netoff]
 
-Prices are only ever copied from fetched listings. A title with no
-matching listing keeps an empty quotes list (UI shows 価格未取得).
+Strategy (bulk, not per-title keyword search):
+- netoff: enumerate the whole game buyback list (~35k listings, ~180 GETs)
+- furuichi: enumerate the whole game buyback list (~16k listings, ~412 GETs)
+- bookoff: high-price list pages (main list + pickup, deduped by JAN)
+Hosts are fetched in parallel threads; each host still gets >=1.2s between
+requests and 12h HTTP caching via PoliteClient.
+
+Records: the curated catalog (112 titles with year/maker/genre) is always
+kept. Bulk listings become records keyed by platform + normalized title;
+listings from other sites merge into a record only on an exact normalized
+title+platform match (no fuzzy merging, so sequels/editions never mix).
+The final set is capped (--max-records, default 15000) by round-robin over
+platforms, preferring multi-site records and higher prices within each
+platform, so every platform stays represented.
+
+Prices are only ever copied from fetched listings. Metadata that is not
+known (year/maker/genre for bulk titles) stays unset.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
+import unicodedata
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,13 +39,29 @@ import jsonschema
 
 from .catalog import CATALOG
 from .models import CatalogEntry, Dataset, GameRecord, PriceQuote
-from .normalize import has_foreign_platform_prefix, is_limited_edition, match_score
-from .scrapers import Listing, PoliteClient, scrape_bookoff, scrape_furu1, scrape_netoff
-from .sites import SITES, SITE_BY_ID, build_links
+from .normalize import (
+    PLATFORM_PREFIXES,
+    has_foreign_platform_prefix,
+    is_limited_edition,
+    match_score,
+    normalize,
+    strip_platform_prefix,
+)
+from .scrapers import (
+    Listing,
+    PoliteClient,
+    scrape_bookoff,
+    scrape_furu1_all,
+    scrape_netoff_all,
+)
+from .sites import SITES
 from .store import HistoryStore
 
 ROOT = Path(__file__).resolve().parents[3]
-NETOFF_PLATFORM = {
+
+# netoff author column (NFKC, spaces removed) -> our platform name.
+# None = not a game software record (hardware / accessories): skipped.
+NETOFF_PLATFORM: dict[str, str | None] = {
     "ニンテンドーDS": "DS",
     "ニンテンドー3DS": "3DS",
     "プレイステーション": "PS1",
@@ -40,8 +77,98 @@ NETOFF_PLATFORM = {
     "WiiU": "Wii U",
     "ゲームキューブ": "GC",
     "ゲームボーイアドバンス": "GBA",
-    "レトロゲーム": None,  # ambiguous: rely on title match only
+    "XboxOne": "Xbox One",
+    "Xbox360": "Xbox 360",
+    "Xbox": "Xbox",
+    "PCゲーム": "PC",
+    "レトロゲーム": "レトロ",  # refined from the title prefix when possible
+    "本体/周辺機器": None,
+    "本体／周辺機器": None,
 }
+
+BOOKOFF_PLATFORM_NFKC = {
+    "NintendoSwitch2": "Switch 2",
+    "NintendoSwitch": "Switch",
+    "プレイステーション5": "PS5",
+    "PS5": "PS5",
+    "プレイステーション4": "PS4",
+    "PS4": "PS4",
+    "ニンテンドー3DS": "3DS",
+    "ニンテンドーDS": "DS",
+    "ゲームボーイアドバンス": "GBA",
+    "スーパーファミコン": "SFC",
+    "ファミリーコンピュータ": "FC",
+    "Nintendo64": "N64",
+    "ゲームキューブ": "GC",
+    "ゲーム機本体": None,
+    "Switch2": "Switch 2",
+    "Switch": "Switch",
+    "ゲームボーイ": "GB",
+    "ファミコン": "FC",
+    "GBA": "GBA",
+    "SFC": "SFC",
+    "レトロゲーム機本体": None,
+    "ミニ・復刻版レトロゲーム機": None,
+    "レトロフリーク": None,
+}
+
+_PREFIX_TO_PLATFORM = {
+    variant.lower(): platform
+    for platform, prefixes in PLATFORM_PREFIXES.items()
+    for prefix in prefixes
+    for variant in (prefix, f"Z{prefix}")
+}
+# Longest-first so Switch2 wins over Switch, PS5 over PS, etc.
+_PREFIXES_SORTED = sorted(_PREFIX_TO_PLATFORM, key=len, reverse=True)
+
+
+def infer_platform_from_title(title: str) -> str | None:
+    text = unicodedata.normalize("NFKC", title).strip().lower()
+    for prefix in _PREFIXES_SORTED:
+        if text.startswith(prefix):
+            return _PREFIX_TO_PLATFORM[prefix]
+    return None
+
+
+def listing_platform(listing: Listing) -> str | None:
+    """Resolve a listing's platform; None means skip (hardware etc.)."""
+    hint = unicodedata.normalize("NFKC", listing.platform_hint or "")
+    hint = hint.replace(" ", "").replace("　", "")
+    if listing.site_id == "netoff":
+        if hint in NETOFF_PLATFORM:
+            platform = NETOFF_PLATFORM[hint]
+            if platform == "レトロ":
+                return infer_platform_from_title(listing.title) or "レトロ"
+            return platform
+        return infer_platform_from_title(listing.title)
+    if listing.site_id == "bookoff":
+        if hint in BOOKOFF_PLATFORM_NFKC:
+            return BOOKOFF_PLATFORM_NFKC[hint]
+        return infer_platform_from_title(listing.title) or (hint or None)
+    # furuichi: platform is a title prefix (ＦＣ..., ＰＳ５限... etc.)
+    return infer_platform_from_title(listing.title)
+
+
+def core_title(listing: Listing, platform: str) -> str:
+    return strip_platform_prefix(listing.title, platform).strip()
+
+
+def record_key(platform: str, title: str) -> str:
+    return f"{platform}|{normalize(title)}"
+
+
+def make_id(key: str) -> str:
+    return "g-" + hashlib.sha1(key.encode()).hexdigest()[:12]
+
+
+def to_quote(listing: Listing, record_title: str) -> PriceQuote:
+    return PriceQuote(
+        site_id=listing.site_id,
+        price_yen=listing.price_yen,
+        condition="限定版・セット等" if is_limited_edition(listing.title) else "通常版・完品想定",
+        source_title=listing.title if listing.title != record_title else None,
+        source_url=listing.url,
+    )
 
 
 def pick_best(entry: CatalogEntry, listings: list[Listing]) -> Listing | None:
@@ -50,15 +177,8 @@ def pick_best(entry: CatalogEntry, listings: list[Listing]) -> Listing | None:
     for listing in listings:
         if has_foreign_platform_prefix(listing.title, entry.platform):
             continue
-        hint = listing.platform_hint
-        if listing.site_id == "netoff":
-            import unicodedata
-
-            raw = unicodedata.normalize("NFKC", hint or "").replace(" ", "").replace("　", "")
-            hint = NETOFF_PLATFORM.get(raw, raw or None)
-            if hint is None and raw not in ("", "レトロゲーム"):
-                continue
-        if hint and hint != entry.platform:
+        platform = listing_platform(listing)
+        if platform is not None and platform != entry.platform and platform != "レトロ":
             continue
         score = match_score(entry.title, entry.platform, listing.title)
         if score == 0:
@@ -70,94 +190,259 @@ def pick_best(entry: CatalogEntry, listings: list[Listing]) -> Listing | None:
     return best if best_score >= 40 else None
 
 
-def to_quote(listing: Listing, fetched_at: datetime) -> PriceQuote:
-    return PriceQuote(
-        site_id=listing.site_id,
-        site_name=SITE_BY_ID[listing.site_id].name,
-        price_yen=listing.price_yen,
-        condition="限定版・セット等" if is_limited_edition(listing.title) else "通常版・完品想定",
-        source_title=listing.title,
-        source_url=listing.url,
-        fetched_at=fetched_at,
-    )
+def fetch_all(
+    furu1_pages: int | None,
+    netoff_requests: int | None,
+    skip_furu1: bool,
+    skip_netoff: bool,
+) -> dict[str, list[Listing]]:
+    cache_dir = ROOT / "pipeline" / ".cache"
+
+    def run(name: str, fn) -> tuple[str, list[Listing]]:
+        listings = fn(PoliteClient(cache_dir))
+        print(f"{name} listings: {len(listings)}", flush=True)
+        return name, listings
+
+    jobs = [("bookoff", lambda c: scrape_bookoff(c))]
+    if not skip_furu1:
+        jobs.append(("furuichi", lambda c: scrape_furu1_all(c, max_pages=furu1_pages)))
+    if not skip_netoff:
+        jobs.append(("netoff", lambda c: scrape_netoff_all(c, max_requests=netoff_requests)))
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        return dict(pool.map(lambda job: run(*job), jobs))
 
 
-def build(limit: int | None = None, skip_netoff: bool = False) -> Dataset:
-    fetched_at = datetime.now(timezone.utc)
-    client = PoliteClient(ROOT / "pipeline" / ".cache")
-    store = HistoryStore(ROOT / "pipeline" / "price_history.sqlite3")
-    bookoff_listings = scrape_bookoff(client)
-    print(f"bookoff listings: {len(bookoff_listings)}")
+def build_records(
+    by_site: dict[str, list[Listing]],
+) -> tuple[list[GameRecord], dict[str, int]]:
+    records: dict[str, GameRecord] = {}
+    catalog_keys: set[str] = set()
 
-    games: list[GameRecord] = []
-    entries = CATALOG[:limit] if limit else CATALOG
-    for entry in entries:
+    # Group listings by resolved platform once; catalog matching then only
+    # scans same-platform (plus ambiguous レトロ) listings.
+    grouped: dict[str, dict[str, list[Listing]]] = {}
+    for site_id, listings in by_site.items():
+        by_platform: dict[str, list[Listing]] = defaultdict(list)
+        for listing in listings:
+            platform = listing_platform(listing)
+            if platform is not None:
+                by_platform[platform].append(listing)
+        grouped[site_id] = by_platform
+
+    # 1. Curated catalog first (metadata + fuzzy best-match per site).
+    for entry in CATALOG:
         quotes: list[PriceQuote] = []
         image_url: str | None = None
         image_credit: str | None = None
-
-        furu1_best = pick_best(entry, scrape_furu1(client, entry.search_keyword))
-        if furu1_best:
-            quotes.append(to_quote(furu1_best, fetched_at))
-
-        bookoff_best = pick_best(entry, bookoff_listings)
-        if bookoff_best:
-            quotes.append(to_quote(bookoff_best, fetched_at))
-            if bookoff_best.image_url:
-                image_url, image_credit = bookoff_best.image_url, "画像: ブックオフ公式リスト"
-
-        if not skip_netoff:
-            netoff_best = pick_best(entry, scrape_netoff(client, entry.search_keyword))
-            if netoff_best:
-                quotes.append(to_quote(netoff_best, fetched_at))
-                if not image_url and netoff_best.image_url:
-                    image_url, image_credit = netoff_best.image_url, "画像: ネットオフ"
-
-        for quote in quotes:
-            store.record(entry.id, quote)
-        games.append(
-            GameRecord(
-                id=entry.id,
-                title=entry.title,
-                platform=entry.platform,
-                year=entry.year,
-                maker=entry.maker,
-                genre=entry.genre,
-                aliases=entry.aliases,
-                image_url=image_url,
-                image_credit=image_credit,
-                quotes=sorted(quotes, key=lambda q: -q.price_yen),
-                links=build_links(entry.title, entry.platform),
-            )
+        for site_id in ("furuichi", "bookoff", "netoff"):
+            candidates = grouped.get(site_id, {}).get(entry.platform, []) + grouped.get(
+                site_id, {}
+            ).get("レトロ", [])
+            best = pick_best(entry, candidates)
+            if best:
+                quotes.append(to_quote(best, entry.title))
+                if best.image_url and not image_url:
+                    image_url = best.image_url
+                    image_credit = (
+                        "画像: ブックオフ公式リスト" if site_id == "bookoff" else "画像: ネットオフ"
+                    )
+        record = GameRecord(
+            id=entry.id,
+            title=entry.title,
+            platform=entry.platform,
+            year=entry.year,
+            maker=entry.maker,
+            genre=entry.genre,
+            aliases=entry.aliases,
+            image_url=image_url,
+            image_credit=image_credit,
+            quotes=sorted(quotes, key=lambda q: -q.price_yen),
         )
-        print(f"{entry.id}: {len(quotes)} quotes")
+        key = record_key(entry.platform, entry.title)
+        records[key] = record
+        catalog_keys.add(key)
 
-    dataset = Dataset(generated_at=fetched_at, sites=SITES, games=games)
+    # 2. Bulk listings: netoff first (has year + image), then furuichi,
+    #    then bookoff. Exact normalized title+platform merges only.
+    merged = 0
+    skipped = 0
+    for site_id in ("netoff", "furuichi", "bookoff"):
+        for listing in by_site.get(site_id, []):
+            platform = listing_platform(listing)
+            if platform is None:
+                skipped += 1
+                continue
+            title = core_title(listing, platform)
+            if not title:
+                skipped += 1
+                continue
+            key = record_key(platform, title)
+            record = records.get(key)
+            if record is not None and any(q.site_id == site_id for q in record.quotes):
+                # Same site already has a quote here (another edition):
+                # keep it as its own record instead of overwriting.
+                key = f"{key}|{site_id}|{listing.jan or listing.url}"
+                record = records.get(key)
+            if record is None:
+                year = listing.release_year
+                record = GameRecord(
+                    id=make_id(key),
+                    title=title,
+                    platform=platform,
+                    year=year if year and 1970 <= year <= 2100 else None,
+                    image_url=listing.image_url,
+                    image_credit=(
+                        "画像: ネットオフ"
+                        if site_id == "netoff" and listing.image_url
+                        else "画像: ブックオフ公式リスト"
+                        if site_id == "bookoff" and listing.image_url
+                        else None
+                    ),
+                    quotes=[],
+                )
+                records[key] = record
+            else:
+                merged += 1
+                if record.year is None and listing.release_year:
+                    record.year = listing.release_year
+                if not record.image_url and listing.image_url:
+                    record.image_url = listing.image_url
+                    record.image_credit = (
+                        "画像: ネットオフ" if site_id == "netoff" else "画像: ブックオフ公式リスト"
+                    )
+            record.quotes.append(to_quote(listing, record.title))
+            record.quotes.sort(key=lambda q: -q.price_yen)
 
+    stats = {"merged": merged, "skipped_hardware_etc": skipped}
+    return list(records.values()), stats
+
+
+def select_records(records: list[GameRecord], max_records: int) -> list[GameRecord]:
+    catalog_ids = {entry.id for entry in CATALOG}
+    catalog = [r for r in records if r.id in catalog_ids]
+    bulk = [r for r in records if r.id not in catalog_ids]
+    if len(catalog) + len(bulk) <= max_records:
+        return catalog + bulk
+    by_platform: dict[str, list[GameRecord]] = defaultdict(list)
+    for record in bulk:
+        by_platform[record.platform].append(record)
+    for platform_records in by_platform.values():
+        platform_records.sort(
+            key=lambda r: (len(r.quotes), max((q.price_yen for q in r.quotes), default=0)),
+            reverse=True,
+        )
+    selected = list(catalog)
+    # Round-robin across platforms so small platforms are not crowded out.
+    queues = [records_ for records_ in by_platform.values() if records_]
+    while len(selected) < max_records and queues:
+        next_queues = []
+        for queue in queues:
+            if len(selected) >= max_records:
+                break
+            selected.append(queue.pop(0))
+            if queue:
+                next_queues.append(queue)
+        queues = next_queues
+    return selected
+
+
+def shard_slug(platform: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", platform.lower()).strip("-")
+    if slug:
+        return slug
+    # Non-ASCII platform names would all collapse to "other" and overwrite
+    # each other's shard; disambiguate with a short hash.
+    return "other-" + hashlib.sha1(platform.encode()).hexdigest()[:6]
+
+
+def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     out_dir = ROOT / "public" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
-    payload = json.loads(dataset.model_dump_json())
     schema = json.loads((ROOT / "pipeline" / "schema" / "games.schema.json").read_text())
+    payload = json.loads(
+        dataset.model_dump_json(exclude_defaults=True, exclude_none=True)
+    )
     jsonschema.validate(payload, schema)
-    (out_dir / "games.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8"
+
+    by_platform: dict[str, list[dict]] = defaultdict(list)
+    for game in payload["games"]:
+        by_platform[game["platform"]].append(game)
+    shards = []
+    for platform in sorted(by_platform):
+        games = by_platform[platform]
+        filename = f"games-{shard_slug(platform)}.json"
+        (out_dir / filename).write_text(
+            json.dumps(games, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        shards.append({"platform": platform, "file": filename, "count": len(games)})
+    index = {
+        "generated_at": payload["generated_at"],
+        "sites": payload["sites"],
+        "shards": shards,
+    }
+    (out_dir / "index.json").write_text(
+        json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
-    history = {game.id: store.history(game.id) for game in games}
+    # History only for records with an actual trend (>=2 points); writing a
+    # one-point history for tens of thousands of records helps nobody.
+    history = {}
+    for game in dataset.games:
+        points = store.history(game.id)
+        if len(points) >= 2:
+            history[game.id] = points
     (out_dir / "history.json").write_text(
-        json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+
+
+def build(
+    max_records: int = 15000,
+    furu1_pages: int | None = None,
+    netoff_requests: int | None = None,
+    skip_furu1: bool = False,
+    skip_netoff: bool = False,
+) -> Dataset:
+    fetched_at = datetime.now(timezone.utc)
+    by_site = fetch_all(furu1_pages, netoff_requests, skip_furu1, skip_netoff)
+    records, stats = build_records(by_site)
+    print(f"records before cap: {len(records)} {stats}", flush=True)
+    selected = select_records(records, max_records)
+
+    store = HistoryStore(ROOT / "pipeline" / "price_history.sqlite3")
+    for record in selected:
+        for quote in record.quotes:
+            store.record(record.id, quote, fetched_at)
+    store.commit()
+    dataset = Dataset(generated_at=fetched_at, sites=SITES, games=selected)
+    write_dataset(dataset, store)
     store.close()
-    priced = sum(1 for g in games if g.quotes)
-    print(f"games={len(games)} priced={priced} quotes={sum(len(g.quotes) for g in games)}")
+
+    priced = sum(1 for g in selected if g.quotes)
+    quotes = sum(len(g.quotes) for g in selected)
+    multi = sum(1 for g in selected if len(g.quotes) >= 2)
+    print(
+        f"games={len(selected)} priced={priced} quotes={quotes} multi_site={multi}",
+        flush=True,
+    )
     return dataset
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--max-records", type=int, default=15000)
+    parser.add_argument("--furu1-pages", type=int, default=None)
+    parser.add_argument("--netoff-requests", type=int, default=None)
+    parser.add_argument("--skip-furu1", action="store_true")
     parser.add_argument("--skip-netoff", action="store_true")
     args = parser.parse_args()
-    build(limit=args.limit, skip_netoff=args.skip_netoff)
+    build(
+        max_records=args.max_records,
+        furu1_pages=args.furu1_pages,
+        netoff_requests=args.netoff_requests,
+        skip_furu1=args.skip_furu1,
+        skip_netoff=args.skip_netoff,
+    )
 
 
 if __name__ == "__main__":

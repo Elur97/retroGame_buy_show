@@ -40,6 +40,7 @@ class Listing:
     platform_hint: str | None = None
     image_url: str | None = None
     jan: str | None = None
+    release_year: int | None = None
 
 
 class PoliteClient:
@@ -147,6 +148,44 @@ def scrape_furu1(client: PoliteClient, keyword: str) -> list[Listing]:
     return parse_furu1(html, url) if html else []
 
 
+FURU1_LIST = (
+    "https://www.furu1.net/kaitori/sell_game.html"
+    "?keyword=&category_l=%E3%82%B2%E3%83%BC%E3%83%A0&page={page}"
+)
+
+
+def scrape_furu1_all(
+    client: PoliteClient, max_pages: int | None = None
+) -> list[Listing]:
+    """Enumerate furuichi's whole game buyback list (40 items/page).
+
+    Total pages are read from the pagination links on page 1. Requests go
+    through PoliteClient (robots check, >=1.2s interval, 12h cache).
+    Dedupe by JAN.
+    """
+    listings: list[Listing] = []
+    seen: set[str] = set()
+    total_pages: int | None = None
+    page = 1
+    while total_pages is None or page <= total_pages:
+        if max_pages is not None and page > max_pages:
+            break
+        url = FURU1_LIST.format(page=page)
+        html = client.get(url)
+        if not html:
+            break
+        if total_pages is None:
+            pages = [int(n) for n in re.findall(r"page=(\d+)", html)]
+            total_pages = max(pages) if pages else 1
+        for listing in parse_furu1(html, url):
+            key = listing.jan or listing.title
+            if key not in seen:
+                seen.add(key)
+                listings.append(listing)
+        page += 1
+    return listings
+
+
 # ---------------------------------------------------------------- bookoff
 BOOKOFF_PAGES = [
     "https://www.bookoff.co.jp/selllist/game/index.html",
@@ -180,6 +219,30 @@ BOOKOFF_PLATFORM = {
 def parse_bookoff(html: str, page_url: str) -> list[Listing]:
     soup = BeautifulSoup(html, "html.parser")
     listings: list[Listing] = []
+    # Main purchase list (20/page). The pickup dl items below repeat the
+    # same content on every page, so callers dedupe by JAN.
+    for item in soup.select("li.bo-purchase-list__item"):
+        genre_el = item.select_one(".bo-purchase-list__genre")
+        title_el = item.select_one(".bo-purchase-list__title")
+        price_el = item.select_one(".bo-purchase-list__purchase-price")
+        code_el = item.select_one(".bo-purchase-list__code")
+        if not (title_el and price_el):
+            continue
+        price_match = re.search(r"[¥￥]\s*([\d,]+)", price_el.get_text())
+        jan_match = re.search(r"\b(\d{13})\b", code_el.get_text() if code_el else "")
+        if not price_match:
+            continue
+        genre = genre_el.get_text(strip=True) if genre_el else ""
+        listings.append(
+            Listing(
+                site_id="bookoff",
+                title=title_el.get_text(strip=True),
+                price_yen=int(price_match.group(1).replace(",", "")),
+                url=page_url,
+                platform_hint=BOOKOFF_PLATFORM.get(genre, genre or None),
+                jan=jan_match.group(1) if jan_match else None,
+            )
+        )
     for item in soup.select("dl.bo-pickup-item"):
         genre_el = item.select_one(".bo-pickup-genre")
         title_el = item.select_one(".bo-pickup-title")
@@ -208,10 +271,16 @@ def parse_bookoff(html: str, page_url: str) -> list[Listing]:
 
 def scrape_bookoff(client: PoliteClient) -> list[Listing]:
     listings: list[Listing] = []
+    seen: set[str] = set()
     for url in BOOKOFF_PAGES:
         html = client.get(url)
-        if html:
-            listings.extend(parse_bookoff(html, url))
+        if not html:
+            continue
+        for listing in parse_bookoff(html, url):
+            key = listing.jan or f"{listing.title}|{listing.platform_hint}"
+            if key not in seen:
+                seen.add(key)
+                listings.append(listing)
     return listings
 
 
@@ -226,6 +295,7 @@ def parse_netoff(html: str, page_url: str) -> list[Listing]:
         title_el = item.select_one(".c-purchasing-results__list-title")
         price_el = item.select_one(".c-purchasing-results__list-price-num")
         author_el = item.select_one(".c-purchasing-results__list-author")
+        date_el = item.select_one(".c-purchasing-results__list-date")
         picture_el = item.select_one(".c-purchasing-results__list-img picture")
         link_el = item.select_one(".c-purchasing-results__list-title a")
         if not (title_el and price_el):
@@ -244,6 +314,11 @@ def parse_netoff(html: str, page_url: str) -> list[Listing]:
                 url=urljoin(page_url, link_el["href"]) if link_el and link_el.get("href") else page_url,
                 platform_hint=author_el.get_text(strip=True) if author_el else None,
                 image_url=image_url,
+                release_year=(
+                    int(m.group(1))
+                    if date_el and (m := re.search(r"(\d{4})", date_el.get_text()))
+                    else None
+                ),
             )
         )
     return listings
@@ -264,3 +339,39 @@ def scrape_netoff(client: PoliteClient, keyword: str) -> list[Listing]:
         },
     )
     return parse_netoff(html, NETOFF_SEARCH_URL) if html else []
+
+
+def scrape_netoff_all(
+    client: PoliteClient, max_requests: int | None = None
+) -> list[Listing]:
+    """Enumerate the whole netoff game buyback list via GET ?page=N.
+
+    The server returns 200 items (2 display pages) per request and rounds
+    even page numbers down, so pages 1, 3, 5, ... cover everything.
+    Total pages come from the page's own iTotalPage variable. Requests go
+    through PoliteClient (robots check, >=1.2s interval, 12h cache), so a
+    re-run within the cache window does not re-hit the site.
+    """
+    listings: list[Listing] = []
+    seen: set[str] = set()
+    total_pages: int | None = None
+    page = 1
+    requests = 0
+    while total_pages is None or page <= total_pages:
+        if max_requests is not None and requests >= max_requests:
+            break
+        url = NETOFF_SEARCH_URL if page == 1 else f"{NETOFF_SEARCH_URL}?page={page}"
+        html = client.get(url)
+        requests += 1
+        if not html:
+            break
+        if total_pages is None:
+            match = re.search(r"var iTotalPage = (\d+);", html)
+            total_pages = int(match.group(1)) if match else 1
+        for listing in parse_netoff(html, url):
+            iid = listing.url.rstrip("/").rsplit("/", 1)[-1]
+            if iid not in seen:
+                seen.add(iid)
+                listings.append(listing)
+        page += 2
+    return listings

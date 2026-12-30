@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 PLATFORM_PREFIXES = {
 "FC": ("FC",),
@@ -29,20 +30,27 @@ PLATFORM_PREFIXES = {
 "SS": ("SS",),
 "DC": ("DC",),
 "PCE": ("PCE",),
-"Xbox 360": ("X360",),
+"Xbox 360": ("X360", "ZX36", "X36", "Xbox360"),
+"Xbox One": ("XOne", "XboxOne"),
+"Xbox": ("Xbox",),
+"PC": ("PC",),
 }
 
 _EDITION_WORDS = ("限定版", "初回限定", "特装版", "コレクターズ", "同梱版")
 _STRIP = re.compile(r"[\s　:：!！?？\-‐―ー~〜…\.。,、/／\(\)（）\[\]「」『』]")
 
 
+@lru_cache(maxsize=200000)
 def normalize(text: str) -> str:
     return _STRIP.sub("", unicodedata.normalize("NFKC", text).lower())
 
 
+@lru_cache(maxsize=200000)
 def strip_platform_prefix(listing_title: str, platform: str) -> str:
     title = unicodedata.normalize("NFKC", listing_title).strip()
     prefixes = sorted(PLATFORM_PREFIXES.get(platform, ()), key=len, reverse=True)
+    # furuichi also uses a leading Z variant (ZPS5, ZX36, ...).
+    prefixes = prefixes + [f"Z{p}" for p in prefixes]
     matched = [p for p in prefixes if title.lower().startswith(p.lower())]
     if not matched:
         return title
@@ -50,6 +58,7 @@ def strip_platform_prefix(listing_title: str, platform: str) -> str:
     return re.sub(r"^(限|梱|通)\s*", "", rest)
 
 
+@lru_cache(maxsize=200000)
 def is_limited_edition(listing_title: str) -> bool:
     title = unicodedata.normalize("NFKC", listing_title)
     prefix_limited = re.match(

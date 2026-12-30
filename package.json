@@ -1,7 +1,7 @@
 {
   "name": "retrogame-buy-show",
   "version": "1.0.0",
-  "description": "ゲーム買取価格を各サイトからスクレイピングして比較するアプリ",
+  "description": "買取価格比較したったー: ゲーム買取価格を各サイトからスクレイピングして比較するアプリ",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

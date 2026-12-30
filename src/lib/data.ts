@@ -3,6 +3,7 @@ import { z } from "zod";
 /** Scraped data is untrusted input: validate shape and URL hosts with zod. */
 const ALLOWED_HOSTS = new Set([
   "furu1.net",
+    "www.furu1.net",
   "www.bookoff.co.jp",
   "www.netoff.co.jp",
   "www.suruga-ya.jp",
@@ -23,21 +24,21 @@ const safeUrl = z.string().refine((value) => {
 
 export const quoteSchema = z.object({
   site_id: z.string(),
-  site_name: z.string(),
+  site_name: z.string().nullable().optional(),
   price_yen: z.number().int().nonnegative(),
-  condition: z.string(),
-  source_title: z.string(),
+  condition: z.string().optional(),
+  source_title: z.string().nullable().optional(),
   source_url: safeUrl,
-  fetched_at: z.string(),
+  fetched_at: z.string().nullable().optional(),
 });
 
 export const gameSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().min(1),
   platform: z.string(),
-  year: z.number().int().min(1970).max(2100),
-  maker: z.string(),
-  genre: z.string(),
+  year: z.number().int().min(1970).max(2100).nullable().default(null),
+  maker: z.string().nullable().default(null),
+  genre: z.string().nullable().default(null),
   aliases: z.array(z.string()).default([]),
   image_url: safeUrl.nullable().default(null),
   image_credit: z.string().nullable().default(null),
@@ -63,8 +64,36 @@ export type Game = z.infer<typeof gameSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type Dataset = z.infer<typeof datasetSchema>;
 
+const shardIndexSchema = z.object({
+  generated_at: z.string(),
+  sites: datasetSchema.shape.sites,
+  shards: z.array(z.object({ platform: z.string(), file: z.string(), count: z.number() })),
+});
+
+/**
+ * The dataset is sharded by platform (data/index.json + data/games-*.json)
+ * so no single file is huge and shards download/cache in parallel.
+ * Falls back to a monolithic games.json for older builds.
+ */
 export async function loadDataset(): Promise<Dataset> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/games.json`);
+  const base = `${import.meta.env.BASE_URL}data/`;
+  const indexResponse = await fetch(`${base}index.json`);
+  if (indexResponse.ok) {
+    const index = shardIndexSchema.parse(await indexResponse.json());
+    const shardGames = await Promise.all(
+      index.shards.map(async (shard) => {
+        const response = await fetch(`${base}${shard.file}`);
+        if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
+        return z.array(gameSchema).parse(await response.json());
+      }),
+    );
+    return {
+      generated_at: index.generated_at,
+      sites: index.sites,
+      games: shardGames.flat(),
+    };
+  }
+  const response = await fetch(`${base}games.json`);
   if (!response.ok) throw new Error(`games.json: HTTP ${response.status}`);
   return datasetSchema.parse(await response.json());
 }

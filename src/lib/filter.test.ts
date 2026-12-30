@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "./data";
-import { applyFilters, DEFAULT_FILTERS, normalizeSearch, toCsv } from "./filter";
+import { applyFilters, DEFAULT_FILTERS, normalizeSearch } from "./filter";
 
 const game = (overrides: Partial<Game>): Game => ({
   id: "x",
@@ -57,7 +57,11 @@ describe("applyFilters", () => {
     expect(result.map((g) => g.id)).toEqual(["b"]);
   });
 
-  it("exports CSV with BOM and escaping", () => {
-    expect(toCsv(games)).toContain("ポケットモンスター 赤");
+  it("keeps unknown-year records unless a year filter is set", () => {
+    const unknown = [game({ id: "c", year: null, maker: null, genre: null })];
+    expect(applyFilters(unknown, DEFAULT_FILTERS, new Set())).toHaveLength(1);
+    expect(
+      applyFilters(unknown, { ...DEFAULT_FILTERS, yearFrom: 1990 }, new Set()),
+    ).toHaveLength(0);
   });
 });

@@ -1,1 +1,167 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"games":{"items":{"properties":{"aliases":{"items":{"type":"string"},"type":"array"},"genre":{"type":"string"},"id":{"pattern":"^[a-z0-9-]+$","type":"string"},"image_credit":{"type":["string","null"]},"image_url":{"pattern":"^https://","type":["string","null"]},"links":{"additionalProperties":{"pattern":"^https://","type":"string"},"type":"object"},"maker":{"type":"string"},"platform":{"type":"string"},"quotes":{"items":{"properties":{"condition":{"type":"string"},"fetched_at":{"format":"date-time","type":"string"},"price_yen":{"minimum":0,"type":"integer"},"site_id":{"type":"string"},"site_name":{"type":"string"},"source_title":{"type":"string"},"source_url":{"pattern":"^https://","type":"string"}},"required":["site_id","site_name","price_yen","source_title","source_url","fetched_at"],"type":"object"},"type":"array"},"title":{"minLength":1,"type":"string"},"year":{"maximum":2100,"minimum":1970,"type":"integer"}},"required":["id","title","platform","year","maker","genre","quotes","links"],"type":"object"},"type":"array"},"generated_at":{"format":"date-time","type":"string"},"sites":{"items":{"properties":{"id":{"type":"string"},"kind":{"enum":["scraped","link-only"]},"name":{"type":"string"},"note":{"type":"string"},"search_url_template":{"pattern":"^https://","type":"string"}},"required":["id","name","kind","note","search_url_template"],"type":"object"},"type":"array"}},"required":["generated_at","sites","games"],"title":"retroGame_buy_show dataset","type":"object"}
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "games": {
+   "items": {
+    "properties": {
+     "aliases": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "genre": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "id": {
+      "pattern": "^[a-z0-9-]+$",
+      "type": "string"
+     },
+     "image_credit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "image_url": {
+      "pattern": "^https://",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "links": {
+      "additionalProperties": {
+       "pattern": "^https://",
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "maker": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "platform": {
+      "type": "string"
+     },
+     "quotes": {
+      "items": {
+       "properties": {
+        "condition": {
+         "type": "string"
+        },
+        "fetched_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time"
+        },
+        "price_yen": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "site_id": {
+         "type": "string"
+        },
+        "site_name": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "source_title": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "source_url": {
+         "pattern": "^https://",
+         "type": "string"
+        }
+       },
+       "required": [
+        "site_id",
+        "price_yen",
+        "source_url"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "title": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "year": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1970,
+      "maximum": 2100
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "platform"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "generated_at": {
+   "format": "date-time",
+   "type": "string"
+  },
+  "sites": {
+   "items": {
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "scraped",
+       "link-only"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "search_url_template": {
+      "pattern": "^https://",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "note",
+     "search_url_template"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  }
+ },
+ "required": [
+  "generated_at",
+  "sites",
+  "games"
+ ],
+ "title": "買取価格比較したったー dataset",
+ "type": "object"
+}
