@@ -47,29 +47,19 @@ export function normalizeSearch(text: string): string {
 const haystackCache = new WeakMap<Game, string>();
 const bestPriceCache = new WeakMap<Game, number | null>();
 
-/** ブックオフ宅配（参考）: reference prices, never mixed into best/sort. */
-export const REFERENCE_SITE_ID = "bookoff-takuhai";
-
-/** Highest store buyback price. Reference prices are excluded so the
- *  最高 highlight, HUD, featured ranking and price sort stay store-only. */
+/** Highest buyback price across the scraped sites. */
 export function bestPrice(game: Game): number | null {
   const cached = bestPriceCache.get(game);
   if (cached !== undefined) return cached;
-  const store = game.quotes.filter((q) => q.site_id !== REFERENCE_SITE_ID);
-  const best = store.length === 0 ? null : Math.max(...store.map((q) => q.price_yen));
+  const best =
+    game.quotes.length === 0 ? null : Math.max(...game.quotes.map((q) => q.price_yen));
   bestPriceCache.set(game, best);
   return best;
 }
 
-/** Reference (takuhai) price, if any. */
-export function referencePrice(game: Game): number | null {
-  const quote = game.quotes.find((q) => q.site_id === REFERENCE_SITE_ID);
-  return quote ? quote.price_yen : null;
-}
-
-/** Price shown for a title: store best, else the reference price. */
+/** Price shown for a title (its best buyback price). */
 export function displayPrice(game: Game): number | null {
-  return bestPrice(game) ?? referencePrice(game);
+  return bestPrice(game);
 }
 
 function haystack(game: Game): string {

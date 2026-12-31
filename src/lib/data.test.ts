@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bundledInitial, imageCredit, isSafeUrl, loadDataset, loadInitial, type Game } from "./data";
+import { bundledInitial, decodeCompactShard, derivedGameId, imageCredit, isSafeUrl, loadDataset, loadInitial, sha1Hex, type Game } from "./data";
 
 const indexBody = {
   generated_at: "2026-12-31T00:00:00Z",
@@ -195,7 +195,63 @@ describe("progressive first paint + versioned shard cache", () => {
     expect(imageCredit({ ...base, image_url: "https://www.netoff.co.jp/x.jpg", image_credit: null }))
       .toBe("画像: ネットオフ");
     expect(imageCredit({ ...base, image_url: "https://content.bookoff.co.jp/x.jpg", image_credit: null }))
-      .toBe("画像: ブックオフ宅配買取");
+      .toBe("画像: ブックオフ");
     expect(imageCredit({ ...base, image_url: null, image_credit: null })).toBeNull();
+  });
+});
+
+describe("compact shard decoding", () => {
+  it("sha1 matches known vectors and pipeline game ids", () => {
+    expect(sha1Hex("abc")).toBe("a9993e364706816aba3e25717850c26c9cd0d89d");
+    expect(sha1Hex("")).toBe("da39a3ee5e6b4b0d3255bfef95601890afd80709");
+    // Real records: minor titles that the old 15,000 cap dropped.
+    expect(derivedGameId("SFC", "キャプテン翼3")).toBe("g-38368de5a80b");
+    expect(derivedGameId("レトロ", "キャプテン翼3 皇帝の挑戦")).toBe("g-3fb354b4d838");
+  });
+
+  it("decodes tuples, recomputes ids and rebuilds allowlisted URLs", () => {
+    const games = decodeCompactShard(
+      {
+        p: "SFC",
+        s: ["furuichi", "bookoff", "netoff"],
+        g: [
+          [0, "キャプテン翼3", 0, 0, 0, 0, 1, [[0, 1000, 113], [2, 1260, "0013978063"]]],
+          ["sfc-test", "限定タイトル", 1995, "メーカー", "RPG", ["別名"],
+           "bgoodsimages/LL/000098/0000986167LL.jpg",
+           [[2, 1260, "0013978063", 1], [1, 800, "game/index_2.html"]]],
+          // Malformed / hostile entries are skipped, never rendered.
+          [0, "悪意あるタイトル", 0, 0, 0, 0, "!javascript:alert(1)",
+           [[2, 100, "!https://evil.example/x"], [9, 100, "1"], [0, -5, 1]]],
+          "not-a-tuple",
+        ],
+      },
+      new Set(["furuichi", "bookoff", "netoff"]),
+    );
+    expect(games).toHaveLength(3);
+    expect(games[0]).toMatchObject({
+      id: "g-38368de5a80b", title: "キャプテン翼3", platform: "SFC", year: null,
+    });
+    expect(games[0]?.quotes[0]).toMatchObject({ site_id: "furuichi", price_yen: 1000 });
+    expect(games[0]?.quotes[0]?.source_url).toContain("page=113");
+    expect(games[0]?.image_url).toBe(
+      "https://www.netoff.co.jp/ebimage/cmdty/0013978063.jpg",
+    );
+    expect(games[1]?.image_url).toBe(
+      "https://content.bookoff.co.jp/goodsimages/LL/000098/0000986167LL.jpg",
+    );
+    expect(games[1]?.quotes[0]).toMatchObject({
+      site_id: "netoff", condition: "限定版・セット等",
+      source_url: "https://www.netoff.co.jp/sellcont/nid/postconf/iid/0013978063",
+    });
+    expect(games[1]?.quotes[1]?.source_url).toBe(
+      "https://www.bookoff.co.jp/selllist/game/index_2.html",
+    );
+    expect(games[2]?.image_url).toBeNull();
+    expect(games[2]?.quotes).toHaveLength(0);
+  });
+
+  it("rejects a shard that is not compact-shaped", () => {
+    expect(() => decodeCompactShard({ nope: true }, new Set())).toThrow();
+    expect(() => decodeCompactShard(null, new Set())).toThrow();
   });
 });

@@ -15,9 +15,11 @@ Records: the curated catalog (112 titles with year/maker/genre) is always
 kept. Bulk listings become records keyed by platform + normalized title;
 listings from other sites merge into a record only on an exact normalized
 title+platform match (no fuzzy merging, so sequels/editions never mix).
-The final set is capped (--max-records, default 15000) by round-robin over
-platforms, preferring multi-site records and higher prices within each
-platform, so every platform stays represented.
+Every record is shipped by default (--max-records 0 = no cap): capping at
+15,000 silently dropped minor titles (e.g. キャプテン翼3) that users search
+for. Shards use a compact tuple encoding (see compact_game) so the full
+catalogue stays fast to download; a positive --max-records still caps by
+round-robin over platforms for experiments.
 
 Prices are only ever copied from fetched listings. Metadata that is not
 known (year/maker/genre for bulk titles) stays unset.
@@ -51,7 +53,6 @@ from .scrapers import (
     Listing,
     PoliteClient,
     scrape_bookoff,
-    scrape_bookoff_takuhai_all,
     scrape_furu1_all,
     scrape_netoff_all,
 )
@@ -174,17 +175,6 @@ def listing_platform(listing: Listing) -> str | None:
                 return infer_platform_from_title(listing.title) or "レトロ"
             return platform
         return infer_platform_from_title(listing.title)
-    if listing.site_id == "bookoff-takuhai":
-        # hint arrives space-stripped ("PSVita", "Switch2", ...): restore
-        # the canonical platform names used by the other sites.
-        canonical = {
-            "PSVita": "PS Vita", "Switch2": "Switch 2", "WiiU": "Wii U",
-            "Xbox360": "Xbox 360", "XboxOne": "Xbox One",
-            "XboxSeries": "Xbox Series",
-        }
-        if hint == "レトロ":
-            return infer_platform_from_title(listing.title) or "レトロ"
-        return canonical.get(hint, hint) or infer_platform_from_title(listing.title)
     if listing.site_id == "bookoff":
         if hint in BOOKOFF_PLATFORM_NFKC:
             return BOOKOFF_PLATFORM_NFKC[hint]
@@ -223,9 +213,7 @@ def to_quote(listing: Listing, record_title: str) -> PriceQuote:
         site_id=listing.site_id,
         price_yen=listing.price_yen,
         condition=(
-            "参考価格（宅配買取・店舗価格とは別）"
-            if listing.site_id == "bookoff-takuhai"
-            else "限定版・セット等"
+            "限定版・セット等"
             if is_limited_edition(listing.title)
             else "通常版・完品想定"
         ),
@@ -266,10 +254,7 @@ def fetch_all(
         print(f"{name} listings: {len(listings)}", flush=True)
         return name, listings
 
-    jobs = [
-        ("bookoff", lambda c: scrape_bookoff(c)),
-        ("bookoff-takuhai", lambda c: scrape_bookoff_takuhai_all(c)),
-    ]
+    jobs = [("bookoff", lambda c: scrape_bookoff(c))]
     if not skip_furu1:
         jobs.append(("furuichi", lambda c: scrape_furu1_all(c, max_pages=furu1_pages)))
     if not skip_netoff:
@@ -300,7 +285,7 @@ def build_records(
         quotes: list[PriceQuote] = []
         image_url: str | None = None
         image_credit: str | None = None
-        for site_id in ("furuichi", "bookoff", "netoff", "bookoff-takuhai"):
+        for site_id in ("furuichi", "bookoff", "netoff"):
             candidates = grouped.get(site_id, {}).get(entry.platform, []) + grouped.get(
                 site_id, {}
             ).get("レトロ", [])
@@ -312,8 +297,6 @@ def build_records(
                     image_credit = (
                         "画像: ブックオフ公式リスト"
                         if site_id == "bookoff"
-                        else "画像: ブックオフ宅配買取"
-                        if site_id == "bookoff-takuhai"
                         else "画像: ネットオフ"
                     )
         record = GameRecord(
@@ -336,7 +319,7 @@ def build_records(
     #    then bookoff. Exact normalized title+platform merges only.
     merged = 0
     skipped = 0
-    for site_id in ("netoff", "furuichi", "bookoff", "bookoff-takuhai"):
+    for site_id in ("netoff", "furuichi", "bookoff"):
         for listing in by_site.get(site_id, []):
             platform = listing_platform(listing)
             if platform is None:
@@ -366,8 +349,6 @@ def build_records(
                         if site_id == "netoff" and listing.image_url
                         else "画像: ブックオフ公式リスト"
                         if site_id == "bookoff" and listing.image_url
-                        else "画像: ブックオフ宅配買取"
-                        if site_id == "bookoff-takuhai" and listing.image_url
                         else None
                     ),
                     quotes=[],
@@ -382,8 +363,6 @@ def build_records(
                     record.image_credit = (
                         "画像: ネットオフ"
                         if site_id == "netoff"
-                        else "画像: ブックオフ宅配買取"
-                        if site_id == "bookoff-takuhai"
                         else "画像: ブックオフ公式リスト"
                     )
             record.quotes.append(to_quote(listing, record.title))
@@ -397,22 +376,15 @@ def select_records(records: list[GameRecord], max_records: int) -> list[GameReco
     catalog_ids = {entry.id for entry in CATALOG}
     catalog = [r for r in records if r.id in catalog_ids]
     bulk = [r for r in records if r.id not in catalog_ids]
-    if len(catalog) + len(bulk) <= max_records:
+    if max_records <= 0 or len(catalog) + len(bulk) <= max_records:
         return catalog + bulk
     by_platform: dict[str, list[GameRecord]] = defaultdict(list)
     for record in bulk:
         by_platform[record.platform].append(record)
     for platform_records in by_platform.values():
-        def rank(r: GameRecord) -> tuple[int, int, int]:
-            store = [q.price_yen for q in r.quotes if q.site_id != "bookoff-takuhai"]
-            reference = [q.price_yen for q in r.quotes if q.site_id == "bookoff-takuhai"]
-            # Store-priced and multi-site records first; a reference price
-            # alone never outranks a store price.
-            return (
-                len(store),
-                len(r.quotes),
-                max(store) if store else max(reference, default=0),
-            )
+        def rank(r: GameRecord) -> tuple[int, int]:
+            # Multi-site records first, then higher prices.
+            return (len(r.quotes), max((q.price_yen for q in r.quotes), default=0))
 
         platform_records.sort(key=rank, reverse=True)
     selected = list(catalog)
@@ -445,14 +417,11 @@ _INITIAL_HARDWARE = re.compile(
     r"本体|コントローラ|周辺機器|ハードセット|同梱|セット|CFIJ?\d|CUH\d"
     r"|\d+\s*(?:TB|GB|MB)(?![A-Za-z])|^Pro(?=[\s　0-9ァ-ヶー])"
 )
-REFERENCE_SITE_ID = "bookoff-takuhai"
 INITIAL_GAMES = 60
 
 
-def _best_store_price(game: dict) -> int:
-    prices = [
-        q["price_yen"] for q in game.get("quotes", []) if q["site_id"] != REFERENCE_SITE_ID
-    ]
+def _best_price(game: dict) -> int:
+    prices = [q["price_yen"] for q in game.get("quotes", [])]
     return max(prices, default=-1)
 
 
@@ -463,17 +432,13 @@ def slim_game(game: dict) -> dict:
     - quote source_title: near-duplicate of the record title; shipping
       16k copies cost ~25% of the gzipped dataset. The dialog shows the
       condition and fetch date instead of quoting the listing title.
-    - takuhai quote condition: a fixed long string per reference quote,
-      rebuilt from site_id in the dialog.
     """
     game = {k: v for k, v in game.items() if k != "image_credit"}
     if "quotes" in game:
-        quotes = []
-        for quote in game["quotes"]:
-            quote = {k: v for k, v in quote.items() if k != "source_title"}
-            if quote.get("site_id") == REFERENCE_SITE_ID:
-                quote.pop("condition", None)
-            quotes.append(quote)
+        quotes = [
+            {k: v for k, v in quote.items() if k != "source_title"}
+            for quote in game["quotes"]
+        ]
         game["quotes"] = quotes
     return game
 
@@ -492,7 +457,7 @@ def build_initial(payload: dict) -> dict:
     years = [g["year"] for g in games if g.get("year")]
     top = sorted(
         (g for g in games if not _INITIAL_HARDWARE.search(g["title"])),
-        key=_best_store_price,
+        key=_best_price,
         reverse=True,
     )[:INITIAL_GAMES]
     return {
@@ -507,6 +472,136 @@ def build_initial(payload: dict) -> dict:
     }
 
 
+# ------------------------------------------------------------ compact shards
+# Shipping the full catalogue (40k+ titles, minor ones included) in the old
+# object format would triple the download. Shards therefore use tuples:
+#   game  = [id|0, title, year|0, maker|0, genre|0, aliases|0, image|0, quotes]
+# Random-looking ids were ~30% of the gzipped shards, so id is 0 whenever
+# the frontend can recompute it (make_id(record_key(platform, title)));
+# only catalog slugs and same-site duplicate editions ship an explicit id.
+#   quote = [site_index, price_yen, url_code] (+ [1] for limited editions)
+# The platform is the shard's own "p"; site_index refers to the shard's "s".
+# URL codes keep only the varying part (furuichi page number, netoff item
+# id, bookoff list path, image id/path); anything unexpected falls back to
+# "!" + the full URL, which the frontend re-validates against its host
+# allowlist. src/lib/data.ts decodes this back into Game objects.
+SCRAPED_SITE_IDS = [site.id for site in SITES if site.kind == "scraped"]
+
+
+def encode_image_url(url: str | None) -> str | int:
+    if not url:
+        return 0
+    match = re.fullmatch(r"https://www\.netoff\.co\.jp/ebimage/cmdty/(\d+)\.jpg", url)
+    if match:
+        return "n" + match.group(1)
+    match = re.fullmatch(r"https://content\.bookoff\.co\.jp/(.+)", url)
+    if match:
+        return "b" + match.group(1)
+    match = re.fullmatch(r"https://www\.bookoff\.co\.jp/(.+)", url)
+    if match:
+        return "w" + match.group(1)
+    return "!" + url
+
+
+def decode_image_code(code: str | int) -> str | None:
+    """Inverse of encode_image_url (used to carry images across rebuilds)."""
+    if not code or not isinstance(code, str):
+        return None
+    prefix, rest = code[0], code[1:]
+    if prefix == "n":
+        return f"https://www.netoff.co.jp/ebimage/cmdty/{rest}.jpg"
+    if prefix == "b":
+        return f"https://content.bookoff.co.jp/{rest}"
+    if prefix == "w":
+        return f"https://www.bookoff.co.jp/{rest}"
+    return rest if prefix == "!" else None
+
+
+def encode_quote_url(site_id: str, url: str) -> str | int:
+    if site_id == "furuichi":
+        match = re.search(r"[?&]page=(\d+)", url)
+        if match:
+            return int(match.group(1))
+    if site_id == "netoff":
+        match = re.search(r"/iid/(\d+)$", url)
+        if match:
+            return match.group(1)
+    if site_id == "bookoff":
+        match = re.fullmatch(r"https://www\.bookoff\.co\.jp/selllist/(.+)", url)
+        if match:
+            return match.group(1)
+    return "!" + url
+
+
+def compact_game(game: dict, platform: str, site_index: dict[str, int]) -> list:
+    quotes = []
+    for quote in game.get("quotes", []):
+        entry: list = [
+            site_index[quote["site_id"]],
+            quote["price_yen"],
+            encode_quote_url(quote["site_id"], quote["source_url"]),
+        ]
+        if str(quote.get("condition", "")).startswith("限定版"):
+            entry.append(1)
+        quotes.append(entry)
+    derivable_id = make_id(record_key(platform, game["title"]))
+    image = encode_image_url(game.get("image_url"))
+    # Netoff package images share the item id with the netoff quote URL
+    # (34k titles): ship 1 and let the frontend derive the image from
+    # the quote instead of repeating the id.
+    if isinstance(image, str) and image.startswith("n"):
+        netoff_index = site_index.get("netoff")
+        if any(q[0] == netoff_index and str(q[2]) == image[1:] for q in quotes):
+            image = 1
+    return [
+        0 if game["id"] == derivable_id else game["id"],
+        game["title"],
+        game.get("year") or 0,
+        game.get("maker") or 0,
+        game.get("genre") or 0,
+        game.get("aliases") or 0,
+        image,
+        quotes,
+    ]
+
+
+def previous_images(out_dir: Path) -> dict[str, str]:
+    """Package images from the previous dataset, by game id.
+
+    Some images were obtained from listings we no longer fetch; dropping
+    them would blank thousands of package pictures for no user benefit.
+    Only the image URL carries over, never a price.
+    """
+    images: dict[str, str] = {}
+    for path in out_dir.glob("games-*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, list):  # old object format
+            for game in data:
+                if isinstance(game, dict) and game.get("image_url"):
+                    images[game["id"]] = game["image_url"]
+        elif isinstance(data, dict):  # compact tuple format
+            site_ids = data.get("s", [])
+            for entry in data.get("g", []):
+                if len(entry) <= 6:
+                    continue
+                url = decode_image_code(entry[6])
+                if entry[6] == 1 and len(entry) > 7:
+                    # Image derived from the netoff quote's item id.
+                    for quote in entry[7]:
+                        if quote and site_ids[quote[0]] == "netoff":
+                            url = (
+                                "https://www.netoff.co.jp/ebimage/cmdty/"
+                                f"{quote[2]}.jpg"
+                            )
+                if url:
+                    game_id = entry[0] or make_id(record_key(data["p"], entry[1]))
+                    images[game_id] = url
+    return images
+
+
 def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     out_dir = ROOT / "public" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -515,6 +610,10 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
         dataset.model_dump_json(exclude_defaults=True, exclude_none=True)
     )
     jsonschema.validate(payload, schema)
+    carried_images = previous_images(out_dir)
+    for game in payload["games"]:
+        if not game.get("image_url") and game["id"] in carried_images:
+            game["image_url"] = carried_images[game["id"]]
     payload["games"] = [slim_game(game) for game in payload["games"]]
 
     (out_dir / "initial.json").write_text(
@@ -525,12 +624,24 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     by_platform: dict[str, list[dict]] = defaultdict(list)
     for game in payload["games"]:
         by_platform[game["platform"]].append(game)
+    site_index = {site_id: i for i, site_id in enumerate(SCRAPED_SITE_IDS)}
     shards = []
     for platform in sorted(by_platform):
         games = by_platform[platform]
         filename = f"games-{shard_slug(platform)}.json"
+        compact = {
+            "p": platform,
+            "s": SCRAPED_SITE_IDS,
+            # Title order puts repeated series prefixes next to each
+            # other, which gzip exploits; display order is computed
+            # by the frontend filters anyway.
+            "g": [
+                compact_game(game, platform, site_index)
+                for game in sorted(games, key=lambda g: g["title"])
+            ],
+        }
         (out_dir / filename).write_text(
-            json.dumps(games, ensure_ascii=False, separators=(",", ":")),
+            json.dumps(compact, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
         shards.append({"platform": platform, "file": filename, "count": len(games)})
@@ -542,15 +653,24 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
     (out_dir / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+    # Platforms that lost their last record (or old shard names) must not
+    # linger as stale files the next build would read images from.
+    live_files = {shard["file"] for shard in shards}
+    for path in out_dir.glob("games-*.json"):
+        if path.name not in live_files:
+            path.unlink()
     # History only for records with an actual trend (>=2 points); writing a
     # one-point history for tens of thousands of records helps nobody.
     history = {}
+    histories = store.history_many([game.id for game in dataset.games])
     for game in dataset.games:
         # Collapse consecutive repeats (same site + price) so re-running the
         # build does not bloat history.json with identical points.
         points = []
         last_price_by_site: dict[str, int] = {}
-        for point in store.history(game.id):
+        for point in histories.get(game.id, []):
+            if point["site_id"] not in SCRAPED_SITE_IDS:
+                continue  # sites we no longer ship (e.g. removed reference prices)
             if last_price_by_site.get(point["site_id"]) == point["price_yen"]:
                 continue
             last_price_by_site[point["site_id"]] = point["price_yen"]
@@ -563,7 +683,7 @@ def write_dataset(dataset: Dataset, store: HistoryStore) -> None:
 
 
 def build(
-    max_records: int = 15000,
+    max_records: int = 0,
     furu1_pages: int | None = None,
     netoff_requests: int | None = None,
     skip_furu1: bool = False,
@@ -576,9 +696,13 @@ def build(
     selected = select_records(records, max_records)
 
     store = HistoryStore(ROOT / "pipeline" / "price_history.sqlite3")
-    for record in selected:
-        for quote in record.quotes:
-            store.record(record.id, quote, fetched_at)
+    store.record_many(
+        [
+            (record.id, quote, fetched_at)
+            for record in selected
+            for quote in record.quotes
+        ]
+    )
     store.commit()
     dataset = Dataset(generated_at=fetched_at, sites=SITES, games=selected)
     write_dataset(dataset, store)
@@ -596,7 +720,8 @@ def build(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--max-records", type=int, default=15000)
+    parser.add_argument("--max-records", type=int, default=0,
+                        help="cap shipped records (0 = ship everything, default)")
     parser.add_argument("--furu1-pages", type=int, default=None)
     parser.add_argument("--netoff-requests", type=int, default=None)
     parser.add_argument("--skip-furu1", action="store_true")

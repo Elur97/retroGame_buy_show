@@ -179,27 +179,54 @@ def test_parse_furu1_platform_heading() -> None:
     assert listing_platform(listings[0]) == "Switch"
 
 
-def test_parse_bookoff_takuhai() -> None:
-    from kaitori_pipeline.scrapers import parse_bookoff_takuhai
+def test_compact_game_encoding() -> None:
+    from kaitori_pipeline.build import compact_game, decode_image_code, encode_image_url
 
-    html = """<ul><li class="productList__item">
-    <div class="productList__checkboxArea"><input type="checkbox" value="0021058365"></div>
-    <img class="productList__image" src="https://content.bookoff.co.jp/goodsimages/LL/002105/0021058365LL.jpg">
-    <div class="productList__title">ゼルダの伝説 時のオカリナ</div>
-    <div class="productList__publisher">Nintendo Switch 2</div>
-    <div class="productList__priceNum">4,000円</div>
-    <div class="productList__release">発売：2026/11/05</div></li>
-    <li class="productList__item">
-    <div class="productList__title">価格なしタイトル</div>
-    <div class="productList__priceNum">--- 円</div></li></ul>"""
-    listings = parse_bookoff_takuhai(
-        html, "https://sell.bookoff.co.jp/online/search/genre/5130?p=1", "Switch 2"
-    )
-    assert len(listings) == 1  # "--- 円" (no reference price) is skipped
-    assert listings[0].site_id == "bookoff-takuhai"
-    assert listings[0].price_yen == 4000
-    assert listings[0].platform_hint == "Switch 2"
-    assert listings[0].release_year == 2026
+    game = {
+        "id": "g-abc", "title": "キャプテン翼3 皇帝の挑戦", "platform": "SFC",
+        "year": 1992,
+        "image_url": "https://www.netoff.co.jp/ebimage/cmdty/0013978063.jpg",
+        "quotes": [
+            {"site_id": "netoff", "price_yen": 1260,
+             "source_url": "https://www.netoff.co.jp/sellcont/nid/postconf/iid/0013978063"},
+            {"site_id": "furuichi", "price_yen": 1000,
+             "condition": "限定版・セット等",
+             "source_url": "https://www.furu1.net/kaitori/sell_game.html?keyword=&page=113"},
+        ],
+    }
+    entry = compact_game(game, "SFC", {"furuichi": 0, "bookoff": 1, "netoff": 2})
+    assert entry[:3] == ["g-abc", "キャプテン翼3 皇帝の挑戦", 1992]
+    assert entry[6] == 1  # derivable from the netoff quote id
+    assert entry[7] == [[2, 1260, "0013978063"], [0, 1000, 113, 1]]
+    # A derivable id ships as 0 (the frontend recomputes it); this is
+    # the real id of the SFC キャプテン翼3 record.
+    derivable = dict(game, id="g-38368de5a80b", title="キャプテン翼3")
+    assert compact_game(derivable, "SFC", {"furuichi": 0, "bookoff": 1, "netoff": 2})[0] == 0
+    # Image codes round-trip; unknown hosts keep the full URL behind "!".
+    for url in (
+        "https://www.netoff.co.jp/ebimage/cmdty/0013978063.jpg",
+        "https://content.bookoff.co.jp/goodsimages/LL/000098/0000986167LL.jpg",
+        "https://www.bookoff.co.jp/selllist/game/images/4902370543896.jpg",
+    ):
+        assert decode_image_code(encode_image_url(url)) == url
+
+
+def test_no_cap_keeps_minor_titles() -> None:
+    from kaitori_pipeline.build import select_records
+    from kaitori_pipeline.models import GameRecord, PriceQuote
+
+    def rec(i: int, title: str) -> GameRecord:
+        return GameRecord(
+            id=f"g-{i}", title=title, platform="SFC",
+            quotes=[PriceQuote(site_id="furuichi", price_yen=1000,
+                                source_url="https://www.furu1.net/")],
+        )
+
+    records = [rec(i, f"人気タイトル{i}") for i in range(20000)]
+    records.append(rec(99999, "キャプテン翼3 皇帝の挑戦"))
+    selected = select_records(records, max_records=0)
+    assert len(selected) == len(records)
+    assert any(r.title.startswith("キャプテン翼3") for r in selected)
 
 
 def test_slim_game_and_initial_payload() -> None:
@@ -213,9 +240,8 @@ def test_slim_game_and_initial_payload() -> None:
         "quotes": [
             {"site_id": "netoff", "price_yen": 1000, "source_title": "FC テスト",
              "source_url": "https://www.netoff.co.jp/x"},
-            {"site_id": "bookoff-takuhai", "price_yen": 900,
-             "condition": "参考価格（宅配買取・店舗価格とは別）",
-             "source_url": "https://sell.bookoff.co.jp/x"},
+            {"site_id": "furuichi", "price_yen": 900,
+             "source_url": "https://www.furu1.net/x"},
         ],
     }
     hardware = {
@@ -226,7 +252,6 @@ def test_slim_game_and_initial_payload() -> None:
     slim = slim_game(game)
     assert "image_credit" not in slim
     assert all("source_title" not in q for q in slim["quotes"])
-    assert "condition" not in slim["quotes"][1]
 
     initial = build_initial({
         "generated_at": "2026-12-31T00:00:00Z", "sites": [],

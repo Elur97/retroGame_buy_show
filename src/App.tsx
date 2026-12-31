@@ -4,7 +4,6 @@ import {
   applyFilters,
   bestPrice,
   displayPrice,
-  REFERENCE_SITE_ID,
   DEFAULT_FILTERS,
   MAX_QUERY_LENGTH,
   filtersFromSearchParams,
@@ -45,12 +44,9 @@ const platformColor = (platform: string) => PLATFORM_COLORS[platform] ?? "#55504
 /** Shop colours for the comparison bars (bookoff yellow, netoff blue...). */
 const SITE_COLORS: Record<string, string> = {
   furuichi: "#e85d04", bookoff: "#d9a400", netoff: "#0072ce",
-  // Reference prices get a muted grey so they never read as a store price.
-  "bookoff-takuhai": "#8a8578",
 };
 const SITE_NAMES: Record<string, string> = {
   furuichi: "ふるいち（古本市場）", bookoff: "ブックオフ", netoff: "ネットオフ",
-  "bookoff-takuhai": "ブックオフ宅配（参考）",
 };
 
 function useLocalStorageSet(key: string): [Set<string>, (id: string) => void, () => void] {
@@ -97,9 +93,8 @@ function PackageArt({ game }: { game: Game }) {
 function PriceBars({ game }: { game: Game }) {
   const best = bestPrice(game);
   if (game.quotes.length === 0) return <p className="unpriced">価格未取得（各サイトのリンクから確認）</p>;
-  const storeQuotes = game.quotes.filter((q) => q.site_id !== REFERENCE_SITE_ID);
-  const referenceQuotes = game.quotes.filter((q) => q.site_id === REFERENCE_SITE_ID);
-  const scale = Math.max(best ?? 0, ...referenceQuotes.map((q) => q.price_yen), 1);
+  const storeQuotes = game.quotes;
+  const scale = Math.max(best ?? 0, 1);
   return (
     <ul className="price-bars">
       {storeQuotes.map((quote) => (
@@ -115,18 +110,6 @@ function PriceBars({ game }: { game: Game }) {
           {best !== null && storeQuotes.length > 1 && quote.price_yen < best && (
             <span className="diff">-{yen(best - quote.price_yen)}</span>
           )}
-        </li>
-      ))}
-      {referenceQuotes.map((quote) => (
-        <li key={quote.site_id} className="reference">
-          <span className="site-name">{quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}</span>
-          <span className="bar-track">
-            <span className="bar reference-bar" style={{ width: `${Math.max(4, (quote.price_yen / scale) * 100)}%` }} />
-          </span>
-          <a href={quote.source_url} target="_blank" rel="noopener noreferrer">
-            {yen(quote.price_yen)}
-          </a>
-          <span className="reference-badge">参考</span>
         </li>
       ))}
     </ul>
@@ -399,9 +382,6 @@ export default function App() {
         if (cancelled) return;
         setDataset(data);
         setLoadError(null);
-        // History is only needed inside the detail dialog; fetching its
-        // ~1MB up front would compete with the dataset on slow links.
-        loadHistory(data.generated_at).then((historyData) => { if (!cancelled) setHistory(historyData); });
       })
       .catch((e: Error) => {
         if (cancelled) return;
@@ -460,6 +440,15 @@ export default function App() {
     // Switching titles via 近いタイトル starts the dialog from the top.
     if (selected) dialogRef.current?.scrollTo({ top: 0 });
   }, [selected]);
+
+  // Price history is only shown inside the detail dialog, so fetch it
+  // on first open instead of competing with the dataset on slow links.
+  const historyRequested = useRef(false);
+  useEffect(() => {
+    if (!selected || historyRequested.current || !dataset?.complete) return;
+    historyRequested.current = true;
+    loadHistory(dataset.generated_at).then(setHistory);
+  }, [selected, dataset]);
 
   useEffect(() => {
     if (!selected) return;
@@ -759,11 +748,10 @@ export default function App() {
           <>
             <ul className="sell-totals">
               {sellTotals.map((row, index) => (
-                <li key={row.siteId} className={!row.isReference && index === 0 ? "best" : row.isReference ? "reference" : ""}>
+                <li key={row.siteId} className={index === 0 ? "best" : ""}>
                   <span className="site-name">{SITE_NAMES[row.siteId] ?? row.siteId}</span>
                   <strong>{yen(row.total)}</strong>
-                  {!row.isReference && index === 0 && <span className="best-badge">一番得</span>}
-                  {row.isReference && <span className="reference-badge">参考</span>}
+                  {index === 0 && <span className="best-badge">一番得</span>}
                   <span className="diff">{row.pricedCount}本分{row.missingCount > 0 ? `・価格なし${row.missingCount}本` : ""}</span>
                 </li>
               ))}
@@ -1096,7 +1084,7 @@ export default function App() {
       </section>
 
       <footer className="site-footer">
-        価格出典: ふるいち / ブックオフ / ネットオフ / ブックオフ宅配（参考） ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
+        価格出典: ふるいち / ブックオフ / ネットオフ ・ 最終更新 {dateLabel(dataset.generated_at)}（読み込み毎に最新データを取得）
       </footer>
 
       {selected && (
@@ -1146,7 +1134,7 @@ export default function App() {
               <p key={quote.site_id} className="quote-note">
                 {quote.site_name ?? SITE_NAMES[quote.site_id] ?? quote.site_id}
                 {quote.source_title ? `: 「${quote.source_title}」` : ""}{" "}
-                {quote.condition ?? (quote.site_id === REFERENCE_SITE_ID ? "参考価格（宅配買取・店舗価格とは別）" : "通常版・完品想定")}、取得 {dateLabel(quote.fetched_at ?? dataset.generated_at)}
+                {quote.condition ?? "通常版・完品想定"}、取得 {dateLabel(quote.fetched_at ?? dataset.generated_at)}
               </p>
             ))}
             {(history[selected.id]?.length ?? 0) > 1 && (

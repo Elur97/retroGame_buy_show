@@ -12,7 +12,6 @@ ALLOWED_HOSTS = {
     "furu1.net",
     "www.furu1.net",
     "www.bookoff.co.jp",
-    "sell.bookoff.co.jp",
     "content.bookoff.co.jp",
     "www.netoff.co.jp",
     "www.suruga-ya.jp",

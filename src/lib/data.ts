@@ -6,7 +6,6 @@ const ALLOWED_HOSTS = new Set([
   "furu1.net",
     "www.furu1.net",
   "www.bookoff.co.jp",
-  "sell.bookoff.co.jp",
   "content.bookoff.co.jp",
   "www.netoff.co.jp",
   "www.suruga-ya.jp",
@@ -112,7 +111,7 @@ export interface Dataset {
  *  JSON omits the repeated credit string (11k copies) and we rebuild it. */
 const IMAGE_CREDITS: Record<string, string> = {
   "www.netoff.co.jp": "画像: ネットオフ",
-  "content.bookoff.co.jp": "画像: ブックオフ宅配買取",
+  "content.bookoff.co.jp": "画像: ブックオフ",
   "www.bookoff.co.jp": "画像: ブックオフ公式リスト",
 };
 
@@ -256,6 +255,183 @@ export async function loadInitial(): Promise<Dataset | null> {
   }
 }
 
+
+/** Synchronous SHA-1 (hex). Bulk game ids are
+ *  "g-" + sha1(platform + "|" + normalize(title))[:12] in the pipeline;
+ *  recomputing them here means shards ship 0 instead of 47k random-looking
+ *  ids (~30% of the gzipped dataset). crypto.subtle is async-only, hence
+ *  this small implementation; tests pin it to known vectors. */
+export function sha1Hex(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  const bitLength = bytes.length * 8;
+  const paddedLength = (((bytes.length + 9 + 63) >> 6) << 6);
+  const message = new Uint8Array(paddedLength);
+  message.set(bytes);
+  message[bytes.length] = 0x80;
+  const view = new DataView(message.buffer);
+  view.setUint32(paddedLength - 4, bitLength >>> 0);
+  view.setUint32(paddedLength - 8, Math.floor(bitLength / 2 ** 32));
+  let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+  const w = new Uint32Array(80);
+  const rotl = (x: number, n: number) => (x << n) | (x >>> (32 - n));
+  for (let chunk = 0; chunk < paddedLength; chunk += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(chunk + i * 4);
+    for (let i = 16; i < 80; i++) {
+      w[i] = rotl(w[i - 3]! ^ w[i - 8]! ^ w[i - 14]! ^ w[i - 16]!, 1);
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++) {
+      let f: number, k: number;
+      if (i < 20) { f = (b & c) | (~b & d); k = 0x5a827999; }
+      else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+      else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+      else { f = b ^ c ^ d; k = 0xca62c1d6; }
+      const temp = (rotl(a, 5) + f + e + k + w[i]!) | 0;
+      e = d; d = c; c = rotl(b, 30); b = a; a = temp;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  return [h0, h1, h2, h3, h4]
+    .map((h) => (h >>> 0).toString(16).padStart(8, "0"))
+    .join("");
+}
+
+/** Mirrors pipeline normalize(): NFKC, lowercase, strip separators. */
+export function normalizeTitleKey(text: string): string {
+  return text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s　:：!！?？\-‐―ー~〜…\.。,、/／()（）[\]「」『』]/g, "");
+}
+
+export function derivedGameId(platform: string, title: string): string {
+  return `g-${sha1Hex(`${platform}|${normalizeTitleKey(title)}`).slice(0, 12)}`;
+}
+
+/**
+ * Compact shard decoding. The pipeline ships tuples instead of objects
+ * (see compact_game in build.py) so the full 47k-title catalogue —
+ * minor titles included — stays a fast download:
+ *   game  = [id|0, title, year|0, maker|0, genre|0, aliases|0, image|0, quotes]
+ *   quote = [siteIndex, priceYen, urlCode] (+ [1] for limited editions)
+ * Scraped data is untrusted: every field is type/range checked and every
+ * reconstructed URL must pass the same host allowlist as object data.
+ * A malformed entry is skipped, never rendered.
+ */
+function decodeImageCode(code: unknown): string | null {
+  if (code === 0 || code === null || code === undefined) return null;
+  if (typeof code !== "string" || code.length > 500) return null;
+  const prefix = code[0];
+  const rest = code.slice(1);
+  const url =
+    prefix === "n" && /^\d+$/.test(rest)
+      ? `https://www.netoff.co.jp/ebimage/cmdty/${rest}.jpg`
+      : prefix === "b" && /^[\w./-]+$/.test(rest) && !rest.includes("..")
+        ? `https://content.bookoff.co.jp/${rest}`
+        : prefix === "w" && /^[\w./-]+$/.test(rest) && !rest.includes("..")
+          ? `https://www.bookoff.co.jp/${rest}`
+          : prefix === "!"
+            ? rest
+            : null;
+  return url && isSafeUrl(url) ? url : null;
+}
+
+function decodeQuoteUrl(siteId: string, code: unknown): string | null {
+  let url: string | null = null;
+  if (typeof code === "string" && code.startsWith("!")) {
+    url = code.slice(1);
+  } else if (siteId === "furuichi" && Number.isInteger(code) && (code as number) > 0) {
+    url =
+      "https://www.furu1.net/kaitori/sell_game.html?keyword=" +
+      `&category_l=%E3%82%B2%E3%83%BC%E3%83%A0&page=${code}`;
+  } else if (siteId === "netoff" && typeof code === "string" && /^\d+$/.test(code)) {
+    url = `https://www.netoff.co.jp/sellcont/nid/postconf/iid/${code}`;
+  } else if (
+    siteId === "bookoff" &&
+    typeof code === "string" &&
+    /^[a-z0-9/_.-]+$/.test(code) &&
+    !code.includes("..")
+  ) {
+    url = `https://www.bookoff.co.jp/selllist/${code}`;
+  }
+  return url && isSafeUrl(url) ? url : null;
+}
+
+const isShortString = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 500;
+
+export function decodeCompactShard(value: unknown, allowedSiteIds: Set<string>): Game[] {
+  if (!value || typeof value !== "object") throw new Error("invalid shard");
+  const shard = value as { p?: unknown; s?: unknown; g?: unknown };
+  if (!isShortString(shard.p) || !Array.isArray(shard.s) || !Array.isArray(shard.g)) {
+    throw new Error("invalid shard");
+  }
+  const platform = shard.p;
+  const siteIds = shard.s.map((id) =>
+    typeof id === "string" && allowedSiteIds.has(id) ? id : null,
+  );
+  const games: Game[] = [];
+  for (const entry of shard.g) {
+    if (!Array.isArray(entry) || entry.length !== 8) continue;
+    const [rawId, title, year, maker, genre, aliases, image, rawQuotes] = entry as unknown[];
+    if (!isShortString(title) || !Array.isArray(rawQuotes) || rawQuotes.length > 16) continue;
+    const id =
+      rawId === 0
+        ? derivedGameId(platform, title)
+        : typeof rawId === "string" && /^[a-z0-9-]+$/.test(rawId)
+          ? rawId
+          : null;
+    if (!id) continue;
+    const quotes: Quote[] = [];
+    for (const rawQuote of rawQuotes) {
+      if (!Array.isArray(rawQuote) || rawQuote.length < 3 || rawQuote.length > 4) continue;
+      const [siteIndex, price, urlCode, limited] = rawQuote as unknown[];
+      const siteId =
+        Number.isInteger(siteIndex) ? siteIds[siteIndex as number] : null;
+      if (!siteId) continue;
+      if (!Number.isInteger(price) || (price as number) < 0 || (price as number) > 99_999_999) continue;
+      const sourceUrl = decodeQuoteUrl(siteId, urlCode);
+      if (!sourceUrl) continue;
+      quotes.push({
+        site_id: siteId,
+        price_yen: price as number,
+        condition: limited === 1 ? "限定版・セット等" : undefined,
+        source_url: sourceUrl,
+      });
+    }
+    games.push({
+      id,
+      title,
+      platform,
+      year:
+        Number.isInteger(year) && (year as number) >= 1970 && (year as number) <= 2100
+          ? (year as number)
+          : null,
+      maker: isShortString(maker) ? maker : null,
+      genre: isShortString(genre) ? genre : null,
+      aliases: Array.isArray(aliases)
+        ? aliases.filter(isShortString).slice(0, 16)
+        : [],
+      // image 1 = derive from the netoff quote's item id (same id).
+      image_url:
+        image === 1
+          ? (() => {
+              const netoff = quotes.find((q) => q.site_id === "netoff");
+              const iid = netoff?.source_url.match(/\/iid\/(\d+)$/)?.[1];
+              return iid
+                ? `https://www.netoff.co.jp/ebimage/cmdty/${iid}.jpg`
+                : null;
+            })()
+          : decodeImageCode(image),
+      image_credit: null,
+      quotes,
+      links: {},
+    });
+  }
+  return games;
+}
+
 /**
  * The dataset is sharded by platform (data/index.json + data/games-*.json)
  * so no single file is huge and shards download/cache in parallel.
@@ -294,7 +470,19 @@ export async function loadDataset(
             "force-cache",
           );
           if (!response.ok) throw new Error(`${shard.file}: HTTP ${response.status}`);
-          shardGames.push(z.array(gameSchema).parse(await response.json()));
+          const body: unknown = await response.json();
+          // Compact tuple shards (current) and object shards (older
+          // deploys) both decode to Game[].
+          shardGames.push(
+            Array.isArray(body)
+              ? z.array(gameSchema).parse(body)
+              : decodeCompactShard(
+                  body,
+                  new Set(
+                    index.sites.filter((s) => s.kind === "scraped").map((s) => s.id),
+                  ),
+                ),
+          );
         } catch {
           // Settled without games; the rest still render.
         } finally {

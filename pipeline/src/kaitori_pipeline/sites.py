@@ -22,13 +22,6 @@ SITES: list[SiteInfo] = [
         search_url_template="https://www.bookoff.co.jp/selllist/game/index.html",
     ),
     SiteInfo(
-        id="bookoff-takuhai",
-        name="ブックオフ宅配（参考）",
-        kind="scraped",
-        note="宅配買取の参考価格。店舗価格とは別枠で表示し、最高価格や合計の判定には使わない。robots.txt は /cart/ 以外許可。機種別ジャンルから等間隔に抽出して取得（全件ではなくサンプル。本体・周辺機器ジャンルは除外）。",
-        search_url_template="https://sell.bookoff.co.jp/online/search/genre/51",
-    ),
-    SiteInfo(
         id="netoff",
         name="ネットオフ",
         kind="scraped",
@@ -67,7 +60,7 @@ SITES: list[SiteInfo] = [
         id="rakuten",
         name="楽天市場",
         kind="link-only",
-        note="楽天ブックスに買取サービスはないため、中古検索リンクのみ掲載。",
+        note="楽天買取は2022年に申込受付を終了し、楽天市場・楽天ラクマの規約/ガイドは自動化手段による情報取得を禁止しているため、スクレイピングせず中古検索リンクのみ掲載。",
         search_url_template="https://search.rakuten.co.jp/search/mall/{kw}/",
     ),
 ]

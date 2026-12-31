@@ -32,6 +32,15 @@ class HistoryStore:
             (game_id, quote.site_id, quote.price_yen, fetched_at.isoformat()),
         )
 
+    def record_many(self, rows: list[tuple[str, PriceQuote, datetime]]) -> None:
+        self._conn.executemany(
+            "INSERT OR REPLACE INTO price_history VALUES (?, ?, ?, ?)",
+            [
+                (game_id, quote.site_id, quote.price_yen, fetched_at.isoformat())
+                for game_id, quote, fetched_at in rows
+            ],
+        )
+
     def commit(self) -> None:
         self._conn.commit()
 
@@ -45,6 +54,24 @@ class HistoryStore:
             {"site_id": site, "price_yen": price, "fetched_at": fetched}
             for site, price, fetched in rows
         ]
+
+    def history_many(self, game_ids: list[str]) -> dict[str, list[dict[str, object]]]:
+        """Bulk history lookup: one query instead of one per game (47k)."""
+        result: dict[str, list[dict[str, object]]] = {game_id: [] for game_id in game_ids}
+        # Chunk the IN list to stay under SQLite variable limits.
+        for start in range(0, len(game_ids), 500):
+            chunk = game_ids[start:start + 500]
+            placeholders = ",".join("?" * len(chunk))
+            rows = self._conn.execute(
+                "SELECT game_id, site_id, price_yen, fetched_at FROM price_history "
+                f"WHERE game_id IN ({placeholders}) ORDER BY fetched_at",
+                chunk,
+            ).fetchall()
+            for game_id, site, price, fetched in rows:
+                result[game_id].append(
+                    {"site_id": site, "price_yen": price, "fetched_at": fetched}
+                )
+        return result
 
     def close(self) -> None:
         self._conn.close()

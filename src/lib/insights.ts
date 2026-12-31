@@ -1,5 +1,5 @@
 import type { Game } from "./data";
-import { bestPrice, REFERENCE_SITE_ID } from "./filter";
+import { bestPrice } from "./filter";
 
 /** Hardware/bundles never headline the HUD or featured ranking.
  *  Capacity figures (1TB/500GB/256MB) mark console listings that drop
@@ -26,7 +26,6 @@ export function hudInsights(games: Game[]): HudInsights {
 
 export interface SellSiteTotal {
   siteId: string;
-  isReference: boolean;
   total: number;
   pricedCount: number;
   missingCount: number;
@@ -49,15 +48,12 @@ export function sellSiteTotals(games: Game[], siteIds: string[]): SellSiteTotal[
       }
       return {
         siteId,
-        isReference: siteId === REFERENCE_SITE_ID,
         total,
         pricedCount,
         missingCount: games.length - pricedCount,
       };
     })
-    // Store sites ranked by total; the reference row always goes last so
-    // it can never read as "一番得".
-    .sort((a, b) => Number(a.isReference) - Number(b.isReference) || b.total - a.total);
+    .sort((a, b) => b.total - a.total);
 }
 
 /** Sum of each title's best quote (the optimistic ceiling for a list). */
